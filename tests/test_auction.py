@@ -322,6 +322,61 @@ class AuctionRoomTests(unittest.TestCase):
             self.assertEqual(state["current_set"], "Marquee")
         guest.disconnect()
 
+    def test_host_can_change_bid_timer_during_and_between_players(self):
+        created = self.create_room()
+        guest, joined = self.join(created["code"])
+        payload = {
+            "code": created["code"],
+            "participant_id": created["participant_id"],
+            "credential": created["credential"],
+            "action": "set_timer",
+            "timer_seconds": 8,
+        }
+
+        with patch.object(server.socketio, "start_background_task"):
+            started = self.host.emit("room_action", {
+                **payload,
+                "action": "start",
+            }, callback=True)
+            self.assertTrue(started["ok"])
+
+            unauthorized = guest.emit("room_action", {
+                **payload,
+                "participant_id": joined["participant_id"],
+                "credential": joined["credential"],
+            }, callback=True)
+            self.assertFalse(unauthorized["ok"])
+            self.assertIn("Only the auction host", unauthorized["error"])
+
+            changed = self.host.emit("room_action", payload, callback=True)
+            self.assertTrue(changed["ok"])
+            with server._rooms_lock:
+                room = server._rooms[created["code"]]
+                self.assertEqual(room["timer_seconds"], 8)
+                self.assertAlmostEqual(room["deadline"], time.time() + 8, delta=0.1)
+
+                server._finish_player(room)
+                intermission_deadline = room["advance_deadline"]
+
+            changed_between_players = self.host.emit("room_action", {
+                **payload,
+                "timer_seconds": 2,
+            }, callback=True)
+            self.assertTrue(changed_between_players["ok"])
+            with server._rooms_lock:
+                room = server._rooms[created["code"]]
+                self.assertEqual(room["timer_seconds"], 2)
+                self.assertEqual(room["advance_deadline"], intermission_deadline)
+
+            invalid = self.host.emit("room_action", {
+                **payload,
+                "timer_seconds": 3,
+            }, callback=True)
+            self.assertFalse(invalid["ok"])
+            self.assertIn("2, 5, 8 or 10 seconds", invalid["error"])
+
+        guest.disconnect()
+
     def test_observer_host_can_control_but_not_bid(self):
         created = self.create_room(host_participates=False)
         guest, _ = self.join(created["code"])
@@ -350,7 +405,7 @@ class AuctionRoomTests(unittest.TestCase):
             "action": "start",
         }, callback=True)
         self.assertTrue(started["ok"])
-        for action in ("next", "select_set", "set_timer", "resume"):
+        for action in ("next", "select_set", "resume"):
             result = self.host.emit("room_action", {
                 "code": created["code"],
                 "participant_id": created["participant_id"],
