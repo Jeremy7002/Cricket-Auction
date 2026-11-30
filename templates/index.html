@@ -1,0 +1,1384 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10130f">
+  <title>Pavilion | Cricket Auction</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #10130f;
+      --panel: #181c17;
+      --panel-raised: #20251f;
+      --line: rgba(235, 239, 222, .1);
+      --text: #f3f4ec;
+      --muted: #9da496;
+      --lime: #d7f26a;
+      --orange: #f38e54;
+      --red: #f2786c;
+      --green: #a7d66c;
+      --shadow: 0 24px 70px rgba(0, 0, 0, .28);
+    }
+
+    * { box-sizing: border-box; }
+    html { min-width: 320px; background: var(--bg); }
+    body {
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse at 82% -10%, rgba(116, 144, 68, .14), transparent 36rem),
+        radial-gradient(ellipse at 0% 40%, rgba(243, 142, 84, .06), transparent 31rem),
+        var(--bg);
+      font: 14px/1.5 "DM Sans", sans-serif;
+      min-height: 100vh;
+    }
+    button, input, select { font: inherit; }
+    button { color: inherit; cursor: pointer; }
+    .shell { width: min(1320px, calc(100% - 48px)); margin: 0 auto; }
+    .topbar {
+      height: 78px; display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid var(--line); position: relative; z-index: 3;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; color: var(--text); text-decoration: none; }
+    .brand-mark {
+      display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px;
+      color: #141810; background: var(--lime); font-size: 17px;
+      box-shadow: 0 0 28px rgba(215, 242, 106, .14);
+    }
+    .brand-name { font: 800 17px/1 "Manrope", sans-serif; letter-spacing: -.7px; }
+    .brand-sub { display: block; color: var(--muted); font-size: 10px; letter-spacing: 1.4px; margin-top: 5px; text-transform: uppercase; }
+    .nav { display: flex; align-items: center; gap: 28px; color: var(--muted); }
+    .nav span { cursor: default; }
+    .nav .status { color: var(--text); display: flex; align-items: center; gap: 8px; }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); }
+    .top-action { border: 1px solid var(--line); background: transparent; padding: 9px 14px; border-radius: 9px; font-size: 12px; }
+    .top-action:hover { border-color: rgba(215, 242, 106, .45); color: var(--lime); }
+
+    .hero {
+      display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(310px, .75fr);
+      align-items: center; gap: 64px; padding: 76px 0 69px;
+    }
+    .eyebrow { color: var(--lime); font-size: 11px; font-weight: 700; letter-spacing: 2.2px; text-transform: uppercase; }
+    .hero h1 {
+      font: 800 clamp(44px, 6vw, 78px)/1.02 "Manrope", sans-serif;
+      letter-spacing: -5px; margin: 20px 0 20px; max-width: 700px;
+    }
+    .hero h1 em { color: var(--lime); font-style: normal; }
+    .hero-copy { max-width: 555px; font-size: 16px; line-height: 1.8; color: var(--muted); }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 31px; }
+    .btn {
+      border: 1px solid transparent; border-radius: 10px; padding: 12px 17px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+      font-weight: 700; transition: transform .18s ease, border-color .18s ease, background .18s ease;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn-primary { background: var(--lime); color: #171b11; }
+    .btn-primary:hover { background: #e4fa8d; }
+    .btn-secondary { background: rgba(255,255,255,.025); border-color: var(--line); }
+    .btn-secondary:hover { border-color: rgba(255,255,255,.28); }
+    .btn-small { font-size: 12px; padding: 9px 12px; border-radius: 8px; }
+    .hero-note { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 11px; margin-top: 23px; }
+    .avatar-stack { display: flex; }
+    .avatar-stack span {
+      display: grid; place-items: center; width: 25px; height: 25px; margin-right: -6px;
+      border: 2px solid var(--bg); border-radius: 50%; background: #3a4934; color: var(--lime); font-size: 9px;
+    }
+    .hero-visual {
+      min-height: 330px; position: relative; overflow: hidden; border: 1px solid rgba(215,242,106,.16);
+      border-radius: 22px; background:
+        linear-gradient(140deg, rgba(215,242,106,.09), transparent 40%),
+        linear-gradient(180deg, rgba(23,29,21,.2), #151a13 83%),
+        repeating-linear-gradient(90deg, transparent 0 46px, rgba(255,255,255,.018) 47px 48px);
+      box-shadow: var(--shadow);
+    }
+    .visual-orbit { position: absolute; width: 290px; height: 290px; border: 1px solid rgba(215,242,106,.2); border-radius: 50%; top: -50px; right: -40px; }
+    .visual-orbit:before, .visual-orbit:after { content: ""; position: absolute; inset: 30px; border: 1px solid rgba(215,242,106,.12); border-radius: 50%; }
+    .visual-orbit:after { inset: 73px; }
+    .visual-ball {
+      position: absolute; right: 97px; top: 91px; width: 108px; height: 108px; border-radius: 50%;
+      background: radial-gradient(circle at 32% 28%, #ffc18a, #ed754b 62%, #863c2c);
+      box-shadow: 0 0 60px rgba(243,142,84,.27), inset -10px -14px 18px rgba(50,14,10,.23);
+    }
+    .visual-ball:after { content: ""; position: absolute; inset: 8px 47px; border-left: 2px dashed rgba(255,245,225,.7); border-radius: 50%; transform: rotate(38deg); }
+    .visual-kicker { position: absolute; left: 25px; top: 27px; color: var(--lime); font-size: 10px; font-weight: 700; letter-spacing: 1.8px; text-transform: uppercase; }
+    .visual-auction { position: absolute; left: 25px; bottom: 24px; }
+    .visual-auction strong { display: block; font: 700 20px "Manrope", sans-serif; }
+    .visual-auction small { display: block; color: var(--muted); margin-top: 5px; }
+    .visual-price {
+      position: absolute; right: 22px; bottom: 24px; padding: 10px 12px; border: 1px solid var(--line);
+      border-radius: 10px; background: rgba(18,22,17,.75); backdrop-filter: blur(8px);
+    }
+    .visual-price small { display: block; color: var(--muted); font-size: 9px; text-transform: uppercase; letter-spacing: 1px; }
+    .visual-price b { color: var(--lime); font: 700 19px "Manrope", sans-serif; }
+
+    .section-head { display: flex; justify-content: space-between; align-items: end; gap: 20px; margin-bottom: 21px; }
+    .section-head h2 { font: 700 25px "Manrope", sans-serif; letter-spacing: -.8px; margin: 7px 0 0; }
+    .section-head p { color: var(--muted); margin: 0; font-size: 12px; }
+    .mode-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .mode-card {
+      position: relative; min-height: 225px; padding: 21px; border-radius: 15px; border: 1px solid var(--line);
+      background: linear-gradient(145deg, rgba(255,255,255,.035), transparent 70%), var(--panel);
+      display: flex; flex-direction: column; overflow: hidden; transition: .2s ease;
+    }
+    .mode-card:hover { border-color: rgba(215,242,106,.4); transform: translateY(-4px); background-color: #1d231a; }
+    .mode-card:after { content: ""; position: absolute; width: 125px; height: 125px; right: -36px; top: -42px; border: 1px solid rgba(215,242,106,.11); border-radius: 50%; box-shadow: 0 0 0 16px rgba(215,242,106,.025), 0 0 0 32px rgba(215,242,106,.02); }
+    .mode-icon { display: grid; place-items: center; width: 39px; height: 39px; background: rgba(215,242,106,.1); border-radius: 11px; color: var(--lime); }
+    .mode-card h3 { font: 700 16px "Manrope", sans-serif; margin: 22px 0 7px; }
+    .mode-card p { color: var(--muted); font-size: 12px; line-height: 1.6; margin: 0; max-width: 220px; }
+    .mode-meta { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 17px; color: var(--muted); font-size: 10px; }
+    .mode-meta b { color: var(--lime); font-weight: 600; }
+    .card-arrow { color: var(--lime); }
+    .how-section { padding: 76px 0 80px; }
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-top: 23px; }
+    .step { padding: 20px; border-top: 1px solid var(--line); }
+    .step-num { color: var(--orange); font: 700 12px "Manrope", sans-serif; letter-spacing: 1px; }
+    .step h3 { font: 700 15px "Manrope", sans-serif; margin: 11px 0 7px; }
+    .step p { color: var(--muted); font-size: 12px; line-height: 1.7; margin: 0; max-width: 310px; }
+    .footer { border-top: 1px solid var(--line); padding: 22px 0 30px; color: var(--muted); display: flex; justify-content: space-between; font-size: 10px; }
+    .footer strong { color: var(--text); font-weight: 600; }
+
+    .room-view { padding: 24px 0 50px; }
+    .room-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 17px; }
+    .room-title { display: flex; align-items: center; gap: 12px; }
+    .back-btn { width: 36px; height: 36px; border: 1px solid var(--line); background: transparent; border-radius: 9px; }
+    .back-btn:hover { border-color: var(--lime); color: var(--lime); }
+    .room-title h1 { font: 700 18px "Manrope", sans-serif; margin: 0; }
+    .room-title small { color: var(--muted); display: block; font-size: 11px; margin-top: 3px; }
+    .room-tools { display: flex; gap: 8px; }
+    .room-code { border: 1px solid var(--line); border-radius: 9px; padding: 8px 11px; color: var(--muted); font-size: 11px; }
+    .room-code b { color: var(--lime); font: 700 13px "Manrope", sans-serif; letter-spacing: 1px; margin-left: 5px; }
+    .room-grid { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 15px; align-items: start; }
+    .auction-main { min-width: 0; }
+    .auction-statusbar { display: flex; align-items: center; justify-content: space-between; padding: 12px 15px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px 12px 0 0; }
+    .status-pill { display: inline-flex; align-items: center; gap: 7px; text-transform: uppercase; letter-spacing: 1.2px; font-size: 9px; font-weight: 700; color: var(--muted); }
+    .status-pill .status-dot { width: 6px; height: 6px; }
+    .status-live { color: var(--lime); }
+    .set-label { color: var(--muted); font-size: 10px; }
+    .set-label b { color: var(--text); font-weight: 600; }
+    .player-stage {
+      min-height: 325px; padding: 35px 25px 27px; text-align: center; position: relative; overflow: hidden;
+      background:
+        radial-gradient(ellipse at 50% 27%, rgba(215,242,106,.09), transparent 38%),
+        linear-gradient(145deg, #1d241a, #171b16 68%);
+      border: 1px solid var(--line); border-top: 0;
+    }
+    .player-stage:before { content: ""; position: absolute; left: 50%; top: -225px; width: 480px; height: 480px; transform: translateX(-50%); border: 1px solid rgba(215,242,106,.08); border-radius: 50%; box-shadow: 0 0 0 50px rgba(215,242,106,.018), 0 0 0 100px rgba(215,242,106,.014); pointer-events: none; }
+    .player-content { position: relative; }
+    .player-monogram {
+      margin: 0 auto 13px; display: grid; place-items: center; width: 63px; height: 63px; border: 1px solid rgba(215,242,106,.28);
+      border-radius: 18px; color: var(--lime); background: rgba(215,242,106,.07); font: 800 20px "Manrope", sans-serif; letter-spacing: -1px;
+    }
+    .player-country { color: var(--muted); font-size: 11px; }
+    .player-name { font: 800 clamp(25px, 4vw, 37px)/1.2 "Manrope", sans-serif; letter-spacing: -1.5px; margin: 7px 0; }
+    .player-meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; }
+    .chip { border: 1px solid var(--line); color: #c9cec1; border-radius: 30px; padding: 4px 9px; font-size: 10px; }
+    .price-row { display: flex; justify-content: center; align-items: end; gap: 42px; margin-top: 25px; }
+    .price-block small { display: block; color: var(--muted); font-size: 9px; text-transform: uppercase; letter-spacing: 1.1px; }
+    .price-block strong { display: block; font: 700 20px "Manrope", sans-serif; margin-top: 3px; }
+    .price-block.current strong { color: var(--lime); font-size: 25px; }
+    .leading-team { min-height: 16px; color: var(--lime); font-size: 11px; margin-top: 5px; }
+    .empty-player { padding: 56px 10px; color: var(--muted); }
+    .empty-player i { display: block; color: var(--lime); font-size: 24px; margin-bottom: 15px; }
+    .empty-player h2 { color: var(--text); font: 700 20px "Manrope", sans-serif; margin: 0 0 7px; }
+    .bidding-bar {
+      display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center; padding: 16px 18px;
+      background: var(--panel); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 12px 12px;
+    }
+    .timer-copy { display: flex; justify-content: space-between; color: var(--muted); font-size: 10px; margin-bottom: 8px; }
+    .timer-copy b { color: var(--text); font-weight: 600; }
+    .timer-track { height: 5px; border-radius: 10px; background: #30362d; overflow: hidden; }
+    .timer-fill { height: 100%; width: 100%; transform-origin: left center; background: var(--lime); border-radius: inherit; transition: width .1s linear; }
+    .timer-fill.urgent { background: var(--orange); }
+    .bid-btn { min-width: 158px; min-height: 48px; font-size: 13px; }
+    .bid-btn:disabled { cursor: not-allowed; opacity: .46; transform: none; }
+    .host-controls { display: flex; flex-wrap: wrap; gap: 8px; padding: 11px 13px; margin-top: 12px; border: 1px solid var(--line); background: rgba(24,28,23,.82); border-radius: 11px; }
+    .host-controls .control-label { display: flex; align-items: center; margin-right: auto; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+    .host-controls select { max-width: 120px; }
+    .control-btn { border: 1px solid var(--line); background: transparent; border-radius: 8px; padding: 7px 10px; font-size: 10px; }
+    .control-btn:hover { border-color: rgba(215,242,106,.45); color: var(--lime); }
+    .control-danger:hover { border-color: var(--red); color: var(--red); }
+
+    .side-panel { border: 1px solid var(--line); background: var(--panel); border-radius: 12px; overflow: hidden; }
+    .panel-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 1px solid var(--line); }
+    .panel-tab { border: 0; border-right: 1px solid var(--line); padding: 12px 10px; color: var(--muted); background: transparent; font-size: 10px; font-weight: 700; letter-spacing: .7px; text-transform: uppercase; }
+    .panel-tab:last-child { border-right: 0; }
+    .panel-tab.active { color: var(--lime); background: rgba(215,242,106,.045); box-shadow: inset 0 -2px var(--lime); }
+    .panel-tab:hover { color: var(--text); }
+    .tab-count { color: inherit; margin-left: 4px; }
+    .upcoming-panel { max-height: 580px; overflow: auto; }
+    .upcoming-intro { padding: 12px 13px 10px; color: var(--muted); font-size: 9px; line-height: 1.55; border-bottom: 1px solid rgba(255,255,255,.055); }
+    .upcoming-set + .upcoming-set { border-top: 1px solid rgba(255,255,255,.07); }
+    .upcoming-set-title { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 11px 13px; color: var(--lime); cursor: pointer; font-size: 9px; font-weight: 700; letter-spacing: .8px; list-style: none; text-transform: uppercase; }
+    .upcoming-set-title::-webkit-details-marker { display: none; }
+    .upcoming-set-title::after { content: "+"; color: var(--muted); font-size: 13px; }
+    .upcoming-set[open] .upcoming-set-title::after { content: "−"; color: var(--lime); }
+    .upcoming-set-count { margin-left: auto; color: var(--muted); font-size: 8px; letter-spacing: 0; }
+    .upcoming-player { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px; align-items: center; padding: 7px 13px; }
+    .upcoming-player + .upcoming-player { border-top: 1px solid rgba(255,255,255,.035); }
+    .upcoming-player strong { display: block; overflow: hidden; color: #e7eadd; font-size: 10px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+    .upcoming-player small { display: block; margin-top: 2px; color: var(--muted); font-size: 8px; }
+    .player-current { background: rgba(215,242,106,.07); }
+    .player-sold, .player-not_auctioned { opacity: .55; }
+    .upcoming-player-status { margin-left: 5px; color: #aab19f; font-size: 7px; font-style: normal; font-weight: 700; letter-spacing: .4px; white-space: nowrap; }
+    .player-current .upcoming-player-status { color: var(--lime); }
+    .player-unsold .upcoming-player-status { color: var(--orange); }
+    .upcoming-player-price { color: #cbd1c1; font-size: 9px; white-space: nowrap; }
+    .upcoming-empty { padding: 25px 16px; color: var(--muted); text-align: center; font-size: 10px; }
+    .unsold-select { width: 15px; height: 15px; accent-color: var(--lime); }
+    .trade-section { padding: 12px; border-bottom: 1px solid var(--line); }
+    .trade-section h3 { margin: 0 0 8px; color: var(--lime); font-size: 10px; letter-spacing: .8px; text-transform: uppercase; }
+    .trade-copy { color: var(--muted); font-size: 9px; line-height: 1.5; margin: 0 0 9px; }
+    .trade-field { width: 100%; margin: 5px 0 9px; padding: 8px; border: 1px solid var(--line); border-radius: 7px; color: var(--text); background: #11150f; font-size: 10px; }
+    .trade-player-list { max-height: 170px; overflow: auto; margin: 6px 0 10px; border: 1px solid rgba(255,255,255,.07); border-radius: 8px; }
+    .trade-player-option { display: flex; align-items: flex-start; gap: 7px; padding: 7px 8px; border-bottom: 1px solid rgba(255,255,255,.04); color: #e7eadd; font-size: 9px; }
+    .trade-player-option:last-child { border-bottom: 0; }
+    .trade-player-option input { margin: 1px 0 0; accent-color: var(--lime); }
+    .trade-player-option small { display: block; margin-top: 2px; color: var(--muted); font-size: 8px; }
+    .trade-request { padding: 10px; margin: 8px 0; border: 1px solid var(--line); border-radius: 9px; background: rgba(255,255,255,.018); }
+    .trade-request h4 { margin: 0 0 6px; font-size: 10px; }
+    .trade-request p { margin: 4px 0; color: var(--muted); font-size: 9px; line-height: 1.45; }
+    .trade-request-actions { display: flex; gap: 6px; margin-top: 8px; }
+    .trade-status { color: var(--lime); font-size: 9px; font-weight: 700; text-transform: uppercase; }
+    .trade-warning { color: var(--orange); font-size: 9px; line-height: 1.45; }
+    .trade-history-row { padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,.06); color: #d7ddce; font-size: 9px; line-height: 1.5; }
+    .sound-tools { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 9px; }
+    .sound-tools input { width: 65px; accent-color: var(--lime); }
+    .side-head { padding: 14px 15px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+    .side-head h2 { font: 700 12px "Manrope", sans-serif; margin: 0; }
+    .side-head span { color: var(--muted); font-size: 10px; }
+    .participant-list { max-height: 370px; overflow: auto; }
+    .participant {
+      padding: 12px 13px; border-bottom: 1px solid rgba(255,255,255,.055);
+    }
+    .participant:last-child { border-bottom: 0; }
+    .squad-player { padding: 6px 0; border-top: 1px solid rgba(255,255,255,.045); color: #d7ddce; font-size: 9px; line-height: 1.4; }
+    .squad-player strong { display: block; color: var(--text); font-weight: 600; }
+    .squad-player small { display: block; margin-top: 2px; color: var(--muted); font-size: 8px; }
+    .participant-top { display: flex; align-items: center; gap: 9px; }
+    .team-badge { display: grid; place-items: center; flex: 0 0 31px; height: 31px; border: 1px solid var(--line); border-radius: 9px; color: var(--lime); background: rgba(215,242,106,.06); font-size: 9px; font-weight: 700; }
+    .participant-name { min-width: 0; flex: 1; }
+    .participant-name strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+    .participant-name small { color: var(--muted); font-size: 9px; }
+    .online-dot { width: 6px; height: 6px; border-radius: 50%; background: #667062; }
+    .online-dot.on { background: var(--green); box-shadow: 0 0 8px rgba(167,214,108,.5); }
+    .purse-row { display: flex; justify-content: space-between; margin: 9px 0 5px; color: var(--muted); font-size: 9px; }
+    .purse-row b { color: var(--text); font-weight: 600; }
+    .purse-track { height: 3px; background: #31372f; border-radius: 5px; overflow: hidden; }
+    .purse-fill { height: 100%; background: var(--lime); border-radius: inherit; }
+    .squad-summary { display: flex; gap: 8px; color: var(--muted); margin-top: 7px; font-size: 9px; }
+    .squad-summary b { color: #cfd4c7; font-weight: 500; }
+    .squad-list { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; }
+    .squad-tag { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 1px solid var(--line); border-radius: 5px; padding: 2px 5px; color: #bac0b2; font-size: 8px; }
+    .room-note { color: var(--muted); font-size: 10px; padding: 12px 14px; border-top: 1px solid var(--line); line-height: 1.6; }
+    .result-banner { display: none; margin-top: 11px; padding: 11px 14px; border: 1px solid rgba(215,242,106,.2); border-radius: 10px; color: var(--lime); background: rgba(215,242,106,.06); font-size: 11px; }
+    .result-banner.show { display: block; }
+
+    .modal-backdrop { position: fixed; inset: 0; z-index: 10; display: none; place-items: center; padding: 20px; background: rgba(6,8,6,.76); backdrop-filter: blur(8px); }
+    .modal-backdrop.open { display: grid; }
+    .modal { width: min(450px, 100%); max-height: min(720px, 95vh); overflow: auto; border: 1px solid var(--line); border-radius: 16px; background: #191e17; box-shadow: var(--shadow); }
+    .modal-head { padding: 20px 21px 14px; display: flex; justify-content: space-between; align-items: start; border-bottom: 1px solid var(--line); }
+    .modal-head h2 { margin: 0; font: 700 18px "Manrope", sans-serif; }
+    .modal-head p { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
+    .modal-close { width: 30px; height: 30px; border: 1px solid var(--line); background: transparent; border-radius: 8px; }
+    .modal-body { padding: 18px 21px 21px; }
+    .field { display: block; margin-bottom: 14px; }
+    .field > span { display: block; margin-bottom: 6px; color: #c5cabb; font-size: 10px; font-weight: 600; }
+    .field input, .field select, .host-controls select {
+      width: 100%; border: 1px solid var(--line); border-radius: 8px; outline: none; color: var(--text);
+      background: #11150f; padding: 10px 11px; font-size: 12px;
+    }
+    .field input:focus, .field select:focus, .host-controls select:focus { border-color: rgba(215,242,106,.55); }
+    .field select option, .host-controls select option { background: #171b15; }
+    .field-hint { display: block; color: var(--muted); font-size: 9px; margin-top: 5px; }
+    .check-row { display: flex; align-items: center; gap: 9px; color: #c5cabb; font-size: 11px; margin: 3px 0 16px; }
+    .check-row input { accent-color: var(--lime); }
+    .form-error { display: none; color: #ff9a8f; background: rgba(242,120,108,.08); border: 1px solid rgba(242,120,108,.18); padding: 9px 10px; margin-bottom: 12px; border-radius: 8px; font-size: 10px; }
+    .form-error.show { display: block; }
+    .modal-submit { width: 100%; }
+    .lookup-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
+    .lookup-result { display: none; font-size: 10px; color: var(--lime); margin: -5px 0 13px; }
+    .lookup-result.show { display: block; }
+
+    .toast {
+      position: fixed; z-index: 20; right: 20px; bottom: 20px; max-width: min(360px, calc(100% - 40px));
+      border: 1px solid var(--line); border-radius: 10px; background: #252b22; color: var(--text);
+      padding: 12px 15px; box-shadow: var(--shadow); font-size: 11px; opacity: 0; transform: translateY(10px);
+      pointer-events: none; transition: .2s ease;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    [hidden] { display: none !important; }
+
+    @media (max-width: 950px) {
+      .hero { gap: 32px; }
+      .mode-grid { grid-template-columns: repeat(2, 1fr); }
+      .room-grid { grid-template-columns: minmax(0, 1fr) 270px; }
+    }
+    @media (max-width: 700px) {
+      .shell { width: min(100% - 30px, 560px); }
+      .topbar { height: 65px; }
+      .nav { gap: 10px; }
+      .nav span:not(.status) { display: none; }
+      .hero { grid-template-columns: 1fr; padding: 51px 0 45px; gap: 34px; }
+      .hero h1 { letter-spacing: -3px; }
+      .hero-visual { min-height: 260px; }
+      .visual-ball { right: 70px; top: 70px; }
+      .mode-grid { grid-template-columns: 1fr 1fr; gap: 9px; }
+      .mode-card { min-height: 210px; padding: 15px; }
+      .mode-card h3 { font-size: 14px; }
+      .how-section { padding: 54px 0; }
+      .steps { grid-template-columns: 1fr; gap: 6px; }
+      .step { padding: 14px 3px; }
+      .footer { gap: 12px; flex-direction: column; }
+      .room-top { align-items: start; }
+      .room-grid { grid-template-columns: 1fr; }
+      .room-tools { flex-direction: column; align-items: end; }
+      .room-code { font-size: 9px; }
+      .player-stage { min-height: 300px; padding: 28px 15px 20px; }
+      .bidding-bar { padding: 13px; grid-template-columns: 1fr auto; gap: 12px; }
+      .bid-btn { min-width: 126px; }
+      .side-panel { order: 2; }
+      .participant-list { max-height: 430px; }
+      .host-controls .control-label { width: 100%; }
+      .section-head { align-items: start; flex-direction: column; }
+    }
+    @media (max-width: 390px) {
+      .mode-grid { grid-template-columns: 1fr; }
+      .mode-card { min-height: 185px; }
+      .hero-actions .btn { flex: 1; }
+      .room-title h1 { font-size: 15px; }
+      .room-code { padding: 7px 8px; }
+      .price-row { gap: 25px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *:before, *:after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand" href="#" id="brand-home" aria-label="Pavilion home">
+        <span class="brand-mark"><i class="fa-solid fa-baseball-bat-ball"></i></span>
+        <span><span class="brand-name">PAVILION</span><span class="brand-sub">Cricket Auction Club</span></span>
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <span>Live auction rooms</span>
+        <span class="status"><i class="status-dot"></i><span id="connection-label">Connecting</span></span>
+        <button class="top-action" id="nav-join">Join a room <i class="fa-solid fa-arrow-right"></i></button>
+      </nav>
+    </header>
+
+    <main id="home-view">
+      <section class="hero">
+        <div>
+          <div class="eyebrow">Your auction. Your squad. Your call.</div>
+          <h1>The gavel<br>is <em>yours.</em></h1>
+          <p class="hero-copy">Bring your cricket crew together. Pick a format, take the auction floor and build a squad that can take on anyone.</p>
+          <div class="hero-actions">
+            <button class="btn btn-primary" id="hero-create"><i class="fa-solid fa-plus"></i> Create an auction</button>
+            <button class="btn btn-secondary" id="hero-join"><i class="fa-solid fa-arrow-right-to-bracket"></i> Join with a code</button>
+          </div>
+          <div class="hero-note">
+            <span class="avatar-stack"><span>RK</span><span>AJ</span><span>MS</span><span>+</span></span>
+            <span>Private rooms · Live bids · Play with friends</span>
+          </div>
+        </div>
+        <div class="hero-visual" aria-hidden="true">
+          <div class="visual-orbit"></div><div class="visual-ball"></div>
+          <div class="visual-kicker">Live from the auction room</div>
+          <div class="visual-auction"><strong>Every bid changes everything.</strong><small>One player. One winning squad.</small></div>
+          <div class="visual-price"><small>Live bid</small><b>₹ 12.50 Cr</b></div>
+        </div>
+      </section>
+
+      <section aria-labelledby="formats-title">
+        <div class="section-head">
+          <div><div class="eyebrow">Choose your arena</div><h2 id="formats-title">Four ways to play</h2></div>
+          <p>Every room runs its own auction.</p>
+        </div>
+        <div class="mode-grid" id="mode-grid">
+          <button class="mode-card" data-mode="ipl_current">
+            <span class="mode-icon"><i class="fa-solid fa-trophy"></i></span><h3>IPL Mega Auction</h3>
+            <p>Build your franchise around today's T20 stars.</p>
+            <span class="mode-meta"><b>10 franchises</b><i class="fa-solid fa-arrow-up-right-from-square card-arrow"></i></span>
+          </button>
+          <button class="mode-card" data-mode="ipl_legends">
+            <span class="mode-icon"><i class="fa-solid fa-crown"></i></span><h3>IPL Legends</h3>
+            <p>Bring the greats of IPL history back to the table.</p>
+            <span class="mode-meta"><b>Legends only</b><i class="fa-solid fa-arrow-up-right-from-square card-arrow"></i></span>
+          </button>
+          <button class="mode-card" data-mode="odi">
+            <span class="mode-icon"><i class="fa-solid fa-earth-asia"></i></span><h3>ODI Auction</h3>
+            <p>Build an international one-day dream team.</p>
+            <span class="mode-meta"><b>One-day greats</b><i class="fa-solid fa-arrow-up-right-from-square card-arrow"></i></span>
+          </button>
+          <button class="mode-card" data-mode="test">
+            <span class="mode-icon"><i class="fa-solid fa-shield-halved"></i></span><h3>Test Auction</h3>
+            <p>Pick your country's best across cricket generations.</p>
+            <span class="mode-meta"><b>Test specialists</b><i class="fa-solid fa-arrow-up-right-from-square card-arrow"></i></span>
+          </button>
+        </div>
+      </section>
+
+      <section class="how-section">
+        <div class="section-head">
+          <div><div class="eyebrow">Straight to the action</div><h2>Make every pick count</h2></div>
+          <p>Set up in a minute. Bid together in real time.</p>
+        </div>
+        <div class="steps">
+          <article class="step"><span class="step-num">01 / CREATE</span><h3>Open your private room</h3><p>Choose an auction format and team. Share the room code with your friends.</p></article>
+          <article class="step"><span class="step-num">02 / COMPETE</span><h3>Bid before the clock runs out</h3><p>Watch the same live player, price and countdown. Every bid is checked by the server.</p></article>
+          <article class="step"><span class="step-num">03 / BUILD</span><h3>Fill your squad within the rules</h3><p>Track your purse, squad slots and overseas limit while you build your lineup.</p></article>
+        </div>
+      </section>
+    </main>
+
+    <main id="room-view" class="room-view" hidden>
+      <div class="room-top">
+        <div class="room-title">
+          <button class="back-btn" id="leave-room" title="Leave room"><i class="fa-solid fa-arrow-left"></i></button>
+          <div><h1 id="room-mode-title">Auction room</h1><small id="room-subtitle">Waiting for players</small></div>
+        </div>
+        <div class="room-tools">
+          <span class="room-code">ROOM CODE <b id="room-code">------</b></span>
+          <div class="sound-tools">
+            <button class="btn btn-secondary btn-small" id="sound-toggle" type="button" aria-pressed="false">Sound on</button>
+            <input id="sound-volume" type="range" min="0" max="100" value="60" aria-label="Sound volume">
+          </div>
+          <button class="btn btn-secondary btn-small" id="copy-invite"><i class="fa-regular fa-copy"></i> Invite</button>
+        </div>
+      </div>
+      <div class="room-grid">
+        <section class="auction-main" aria-label="Live auction">
+          <div class="auction-statusbar">
+            <span class="status-pill" id="auction-status"><i class="status-dot"></i><span>LOBBY</span></span>
+            <span class="set-label">SET <b id="current-set">—</b></span>
+            <span class="set-label"><b id="player-counter">0 / 0</b> PLAYERS</span>
+          </div>
+          <div class="player-stage" id="player-stage">
+            <div class="empty-player">
+              <i class="fa-solid fa-users"></i><h2>Gather your squad</h2>
+              <span>The host can start the auction when everyone is ready.</span>
+            </div>
+          </div>
+          <div class="bidding-bar">
+            <div>
+              <div class="timer-copy"><span id="timer-label">TIME TO BID</span><b id="timer-text">—</b></div>
+              <div class="timer-track"><div class="timer-fill" id="timer-fill"></div></div>
+            </div>
+            <button class="btn btn-primary bid-btn" id="bid-button" disabled><i class="fa-solid fa-gavel"></i><span>Place a bid</span></button>
+          </div>
+          <div class="result-banner" id="result-banner"></div>
+          <div class="host-controls" id="host-controls" hidden>
+            <span class="control-label"><i class="fa-solid fa-sliders"></i>&nbsp; Host controls</span>
+            <button class="control-btn" id="host-start"><i class="fa-solid fa-play"></i> Start</button>
+            <button class="control-btn" id="host-pause"><i class="fa-solid fa-pause"></i> Pause</button>
+            <button class="control-btn" id="host-unsold-start" hidden><i class="fa-solid fa-rotate"></i> Start selected unsold round</button>
+            <button class="control-btn control-danger" id="host-end"><i class="fa-solid fa-stop"></i> End</button>
+          </div>
+        </section>
+        <aside class="side-panel">
+          <div class="panel-tabs" role="tablist" aria-label="Auction room information">
+            <button class="panel-tab active" id="upcoming-tab" data-panel="upcoming-panel" type="button" role="tab" aria-selected="true" aria-controls="upcoming-panel">Player sets</button>
+            <button class="panel-tab" id="squads-tab" data-panel="squads-panel" type="button" role="tab" aria-selected="false" aria-controls="squads-panel">Squads <span class="tab-count" id="participant-count">0/10</span></button>
+            <button class="panel-tab" id="trade-tab" data-panel="trade-center-panel" type="button" role="tab" aria-selected="false" aria-controls="trade-center-panel">Trade <span class="tab-count" id="trade-notification-count"></span></button>
+            <button class="panel-tab" id="history-tab" data-panel="trade-history-panel" type="button" role="tab" aria-selected="false" aria-controls="trade-history-panel">History</button>
+          </div>
+          <section class="upcoming-panel" id="upcoming-panel" role="tabpanel" aria-labelledby="upcoming-tab"></section>
+          <section id="squads-panel" role="tabpanel" aria-labelledby="squads-tab" hidden>
+            <div class="side-head"><h2>ROOM TEAMS</h2><span>Live purse</span></div>
+            <div class="participant-list" id="participant-list"></div>
+            <div class="room-note" id="room-rules">Choose your team and watch the purse. Squad and overseas limits are checked automatically.</div>
+          </section>
+          <section id="trade-center-panel" role="tabpanel" aria-labelledby="trade-tab" hidden>
+            <div class="trade-section">
+              <h3>Trade window</h3>
+              <p class="trade-copy" id="trade-window-status">Trading opens after the auction.</p>
+              <div id="host-trade-controls" hidden>
+                <select class="trade-field" id="trade-duration" aria-label="Trade duration">
+                  <option value="5">5 minutes</option><option value="10">10 minutes</option>
+                  <option value="15">15 minutes</option><option value="20">20 minutes</option>
+                  <option value="25">25 minutes</option>
+                </select>
+                <button class="control-btn" id="host-trade-start" type="button">Start trade window</button>
+                <button class="control-btn control-danger" id="host-trade-close" type="button" hidden>Close trade window</button>
+              </div>
+            </div>
+            <div class="trade-section" id="trade-builder" hidden>
+              <h3>Propose a player exchange</h3>
+              <label class="trade-copy" for="trade-target">Choose the other team</label>
+              <select class="trade-field" id="trade-target"></select>
+              <p class="trade-copy">Choose one or more players from your squad to offer.</p>
+              <div class="trade-player-list" id="trade-offer-list"></div>
+              <p class="trade-copy">Choose the players you want from that team's squad.</p>
+              <div class="trade-player-list" id="trade-request-list"></div>
+              <button class="control-btn" id="trade-propose" type="button">Send trade proposal</button>
+            </div>
+            <div class="trade-section">
+              <h3>Trade requests <span id="trade-request-badge"></span></h3>
+              <div id="trade-proposals"></div>
+            </div>
+            <div class="trade-section" id="host-trade-review" hidden>
+              <h3>Host financial approvals</h3>
+              <div id="host-trade-proposals"></div>
+            </div>
+            <div class="trade-section" id="host-activity" hidden>
+              <h3>Host activity log</h3>
+              <div id="host-activity-list"></div>
+            </div>
+          </section>
+          <section id="trade-history-panel" role="tabpanel" aria-labelledby="history-tab" hidden>
+            <div class="side-head"><h2>TRADE HISTORY</h2><span id="trade-history-count">0 trades</span></div>
+            <div id="trade-history-list"></div>
+          </section>
+        </aside>
+      </div>
+    </main>
+
+    <footer class="footer"><span><strong>PAVILION</strong> · Cricket Auction Club</span><span>Built for the love of the game.</span></footer>
+  </div>
+
+  <div class="modal-backdrop" id="create-modal" role="dialog" aria-modal="true" aria-labelledby="create-title">
+    <div class="modal">
+      <div class="modal-head"><div><h2 id="create-title">Create your room</h2><p>Set the room up, then invite your crew.</p></div><button class="modal-close" data-close="create-modal" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+      <form class="modal-body" id="create-form">
+        <label class="field"><span>Auction format</span><select id="create-mode" required></select></label>
+        <label class="field"><span>Your name</span><input id="create-name" maxlength="28" placeholder="How should we call you?" required></label>
+        <label class="field"><span>Your team</span><select id="create-team" required></select></label>
+        <label class="field"><span>Bidding timer</span><select id="create-timer"><option value="2">2 seconds</option><option value="5" selected>5 seconds</option><option value="8">8 seconds</option><option value="10">10 seconds</option></select></label>
+        <label class="field"><span>Maximum bid per player</span><select id="create-max-bid"><option value="25">₹25 crore</option><option value="30">₹30 crore</option></select></label>
+        <label class="check-row"><input id="host-participates" type="checkbox" checked> I want to bid as well as host</label>
+        <div class="form-error" id="create-error"></div>
+        <button class="btn btn-primary modal-submit" type="submit"><i class="fa-solid fa-plus"></i> Create private room</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="join-modal" role="dialog" aria-modal="true" aria-labelledby="join-title">
+    <div class="modal">
+      <div class="modal-head"><div><h2 id="join-title">Join your friends</h2><p>Enter the room code from your host.</p></div><button class="modal-close" data-close="join-modal" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+      <form class="modal-body" id="join-form">
+        <div class="lookup-row">
+          <label class="field" style="margin-bottom:14px"><span>Room code</span><input id="join-code" maxlength="6" placeholder="e.g. A4K9PX" autocomplete="off" required></label>
+          <button class="btn btn-secondary btn-small" type="button" id="find-room">Find room</button>
+        </div>
+        <div class="lookup-result" id="lookup-result"></div>
+        <label class="field"><span>Your name</span><input id="join-name" maxlength="28" placeholder="How should we call you?" required></label>
+        <label class="field"><span>Choose an available team</span><select id="join-team" required disabled><option value="">Find a room first</option></select></label>
+        <div class="form-error" id="join-error"></div>
+        <button class="btn btn-primary modal-submit" id="join-submit" type="submit" disabled><i class="fa-solid fa-arrow-right-to-bracket"></i> Join auction room</button>
+      </form>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <script>
+    (() => {
+      const socket = io();
+      const $ = (selector) => document.querySelector(selector);
+      const homeView = $("#home-view");
+      const roomView = $("#room-view");
+      const toast = $("#toast");
+      let config = null;
+      let roomState = null;
+      let session = null;
+      let lookup = null;
+      let localDeadline = null;
+      let localAdvanceDeadline = null;
+      let localTradeDeadline = null;
+      let toastTimer = null;
+      let audioContext = null;
+      let lastSoundEventId = 0;
+      let soundEnabled = localStorage.getItem("pavilion-sound-muted") !== "true";
+
+      function escapeHtml(value) {
+        return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        }[char]));
+      }
+
+      function formatPrice(price) {
+        const amount = Number(price);
+        return amount < 1
+          ? `₹${Math.round(amount * 100)} L`
+          : `₹${amount.toFixed(2)} Cr`;
+      }
+
+      function playAuctionSound(kind) {
+        if (!soundEnabled || !window.AudioContext) return;
+        try {
+          audioContext ||= new AudioContext();
+          if (audioContext.state === "suspended") audioContext.resume();
+          const now = audioContext.currentTime;
+          const volume = Number($("#sound-volume").value) / 100 * 0.11;
+          const tones = {
+            bid: [[880, 0.09]],
+            sold: [[660, 0.12], [990, 0.16]],
+            unsold: [[440, 0.14], [330, 0.18]],
+            complete: [[523, 0.13], [659, 0.13], [784, 0.2]],
+          }[kind];
+          if (!tones) return;
+          tones.forEach(([frequency, duration], index) => {
+            const start = now + index * 0.12;
+            const oscillator = audioContext.createOscillator();
+            const gain = audioContext.createGain();
+            oscillator.type = "sine";
+            oscillator.frequency.value = frequency;
+            gain.gain.setValueAtTime(0.0001, start);
+            gain.gain.exponentialRampToValueAtTime(volume, start + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+            oscillator.connect(gain);
+            gain.connect(audioContext.destination);
+            oscillator.start(start);
+            oscillator.stop(start + duration + 0.01);
+          });
+        } catch (error) {
+          console.warn("Auction audio could not be played.", error);
+        }
+      }
+
+      function consumeSoundEvent(state, initial = false) {
+        const event = state.sound_event;
+        if (!event) return;
+        if (!initial && event.id > lastSoundEventId) playAuctionSound(event.type);
+        lastSoundEventId = Math.max(lastSoundEventId, event.id);
+      }
+
+      function notify(message) {
+        toast.textContent = message;
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove("show"), 3200);
+      }
+
+      function showError(id, message) {
+        const el = document.getElementById(id);
+        el.textContent = message || "";
+        el.classList.toggle("show", Boolean(message));
+      }
+
+      function openModal(id) {
+        showError(id === "create-modal" ? "create-error" : "join-error", "");
+        document.getElementById(id).classList.add("open");
+      }
+
+      function closeModal(id) {
+        document.getElementById(id).classList.remove("open");
+      }
+
+      function modeById(id) {
+        return config?.modes.find((mode) => mode.id === id);
+      }
+
+      function renderTeams(select, teams, placeholder, includeTaken) {
+        select.replaceChildren();
+        const first = document.createElement("option");
+        first.value = "";
+        first.textContent = placeholder;
+        select.append(first);
+        teams.forEach((team) => {
+          if (team.taken && !includeTaken) return;
+          const option = document.createElement("option");
+          option.value = team.id;
+          option.textContent = `${team.name}${team.taken ? " · Taken" : ""}`;
+          option.disabled = Boolean(team.taken);
+          select.append(option);
+        });
+        select.disabled = false;
+      }
+
+      function loadCreateTeams() {
+        const mode = modeById($("#create-mode").value);
+        if (mode) renderTeams($("#create-team"), mode.teams, "Select a team", true);
+      }
+
+      function callSocket(event, payload) {
+        return new Promise((resolve) => {
+          if (!socket.connected) {
+            resolve({ ok: false, error: "Not connected to the auction server. Check that the server is running." });
+            return;
+          }
+          socket.emit(event, payload, (response) => resolve(response || { ok: false, error: "No response from server." }));
+        });
+      }
+
+      function rememberSession(response) {
+        session = {
+          code: response.code,
+          participant_id: response.participant_id,
+          credential: response.credential
+        };
+        localStorage.setItem("pavilion-session", JSON.stringify(session));
+        history.replaceState(null, "", `${location.pathname}?room=${encodeURIComponent(response.code)}`);
+        enterRoom(response.state);
+      }
+
+      function enterRoom(state) {
+        roomState = state;
+        consumeSoundEvent(state, true);
+        localDeadline = state.time_left === null ? null : Date.now() + Number(state.time_left) * 1000;
+        localAdvanceDeadline = state.advance_time_left === null
+          ? null
+          : Date.now() + Number(state.advance_time_left) * 1000;
+        localTradeDeadline = state.trade_time_left === null
+          ? null
+          : Date.now() + Number(state.trade_time_left) * 1000;
+        homeView.hidden = true;
+        roomView.hidden = false;
+        renderRoom();
+        document.title = `${state.mode.name} · ${state.code} | Pavilion`;
+      }
+
+      function leaveRoom() {
+        localStorage.removeItem("pavilion-session");
+        session = null;
+        roomState = null;
+        localDeadline = null;
+        localTradeDeadline = null;
+        homeView.hidden = false;
+        roomView.hidden = true;
+        history.replaceState(null, "", location.pathname);
+        document.title = "Pavilion | Cricket Auction";
+      }
+
+      function renderStatus() {
+        const status = roomState.status;
+        const labels = {
+          waiting: "LOBBY", live: "LIVE AUCTION", paused: "PAUSED",
+          closed: "PLAYER CLOSED", unsold_selection: "UNSOLD SHORTLIST",
+          finished: "AUCTION ENDED"
+        };
+        $("#auction-status").className = `status-pill ${status === "live" ? "status-live" : ""}`;
+        $("#auction-status").innerHTML = `<i class="status-dot"></i><span>${labels[status] || escapeHtml(status)}</span>`;
+        $("#room-subtitle").textContent = status === "waiting"
+          ? "Waiting for players · Host can start when ready"
+          : status === "paused" ? "Auction paused by the host"
+            : status === "unsold_selection"
+              ? `Select unsold players for round ${roomState.unsold_round_number + 1}`
+              : status === "finished" ? "Final squads are ready"
+                : `${roomState.participants.length} teams in the room`;
+        $("#current-set").textContent = roomState.current_set || (roomState.round === "unsold" ? "Unsold round" : "—");
+        $("#player-counter").textContent = `${Math.max(0, roomState.player_index + 1)} / ${roomState.player_count}`;
+        $("#participant-count").textContent = `${roomState.participants.length} / 10`;
+        $("#room-code").textContent = roomState.code;
+      }
+
+      function renderPlayer() {
+        const player = roomState.current_player;
+        const stage = $("#player-stage");
+        const result = $("#result-banner");
+        if (roomState.result) {
+          const item = roomState.result;
+          result.textContent = item.type === "sold"
+            ? `SOLD · ${item.player} joins ${item.team} for ${formatPrice(item.price)}`
+            : `UNSOLD · ${item.player} will be available in the unsold round`;
+          result.classList.add("show");
+        } else {
+          result.classList.remove("show");
+        }
+        if (!player) {
+          const title = roomState.status === "finished" ? "Auction complete" : roomState.status === "waiting" ? "Gather your squad" : "Ready for the next player";
+          const copy = roomState.status === "finished"
+            ? "Check your squad summary and remaining purse."
+            : roomState.status === "waiting"
+              ? "The host can start the auction when everyone is ready."
+              : roomState.status === "unsold_selection"
+                ? "Choose unsold players below. The host can start the next shared round or end the auction."
+              : roomState.status === "paused"
+                ? "The host paused the auction. It will continue when resumed."
+                : "The next player will come up automatically.";
+          stage.innerHTML = `<div class="empty-player"><i class="fa-solid ${roomState.status === "finished" ? "fa-flag-checkered" : "fa-users"}"></i><h2>${title}</h2><span>${copy}</span></div>`;
+          $("#timer-label").textContent = roomState.status === "closed" ? "NEXT PLAYER" : "AUCTION TIMER";
+          $("#timer-text").textContent = roomState.status === "paused" ? "Paused" : "—";
+          $("#timer-fill").style.width = roomState.status === "closed" ? "100%" : "0%";
+          localDeadline = null;
+          if (roomState.advance_time_left !== null && localAdvanceDeadline === null) {
+            localAdvanceDeadline = Date.now() + Number(roomState.advance_time_left) * 1000;
+          }
+          return;
+        }
+        localAdvanceDeadline = null;
+        $("#timer-label").textContent = roomState.status === "paused" ? "PAUSED" : "TIME TO BID";
+        if (roomState.status === "paused") {
+          $("#timer-text").textContent = `Paused · ${Number(roomState.time_left || 0).toFixed(1)}s`;
+        }
+        const initials = player.name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+        const currentBid = roomState.current_bid;
+        const leader = roomState.participants.find((p) => p.id === roomState.leader_id);
+        stage.innerHTML = `
+          <div class="player-content">
+            <div class="player-monogram">${escapeHtml(initials)}</div>
+            <div class="player-country">${escapeHtml(player.flag)} &nbsp; ${escapeHtml(player.country)} · ${escapeHtml(player.category)}</div>
+            <h2 class="player-name">${escapeHtml(player.name)}</h2>
+            <div class="player-country">Maximum bid · ${formatPrice(roomState.max_bid)}</div>
+            <div class="player-meta">
+              <span class="chip"><i class="fa-solid fa-person-running"></i> ${escapeHtml(player.role)}</span>
+              <span class="chip"><i class="fa-solid fa-list-ol"></i> ${escapeHtml(player.batting_position || "—")}</span>
+              <span class="chip"><i class="fa-solid fa-baseball-bat-ball"></i> Batting ${escapeHtml(player.batting_style || "—")}</span>
+              <span class="chip"><i class="fa-solid fa-bullseye"></i> Bowling ${escapeHtml(player.bowling_style || "—")}</span>
+              <span class="chip">${escapeHtml(player.auction_set)} set</span>
+            </div>
+            ${player.stats ? `<div class="player-country">${escapeHtml(player.stats)}</div>` : ""}
+            <div class="price-row">
+              <div class="price-block"><small>Base price</small><strong>${formatPrice(player.base_price)}</strong></div>
+              <div class="price-block current"><small>Current bid</small><strong>${currentBid == null ? "—" : formatPrice(currentBid)}</strong></div>
+            </div>
+            <div class="leading-team">${leader ? `Leading · ${escapeHtml(leader.team_name)} (${escapeHtml(leader.name)})` : "Opening bid · Base price"}</div>
+          </div>`;
+        if (roomState.time_left !== null && localDeadline === null) {
+          localDeadline = Date.now() + Number(roomState.time_left) * 1000;
+        }
+      }
+
+      function renderUpcoming() {
+        const root = $("#upcoming-panel");
+        const sets = roomState.player_sets || [];
+        root.innerHTML = '<div class="upcoming-intro">All players are listed by set. Player order is randomized within each set for this room.</div>';
+        if (!sets.length) {
+          root.insertAdjacentHTML("beforeend", '<div class="upcoming-empty">No player sets are available.</div>');
+          return;
+        }
+        const statusLabels = {
+          current: "BIDDING NOW",
+          upcoming: "UPCOMING",
+          sold: "SOLD",
+          unsold: "UNSOLD",
+          not_auctioned: "NOT AUCTIONED",
+        };
+        sets.forEach((auctionSet, index) => {
+          const section = document.createElement("details");
+          section.className = "upcoming-set";
+          section.open = roomState.current_set
+            ? auctionSet.name === roomState.current_set
+            : index === 0;
+          const heading = document.createElement("summary");
+          heading.className = "upcoming-set-title";
+          heading.innerHTML = `<span>${escapeHtml(auctionSet.name)}</span><span class="upcoming-set-count">${auctionSet.players.length} players</span>`;
+          section.append(heading);
+          auctionSet.players.forEach((player) => {
+            const row = document.createElement("div");
+            row.className = `upcoming-player player-${player.status}`;
+            row.innerHTML = `
+              <span><strong>${escapeHtml(player.flag)} ${escapeHtml(player.name)}</strong>
+                <small>${escapeHtml(player.role)} · ${escapeHtml(player.country)}<i class="upcoming-player-status">${statusLabels[player.status] || ""}</i></small></span>
+              <span class="upcoming-player-price">${formatPrice(player.base_price)}</span>`;
+            section.append(row);
+          });
+          root.append(section);
+        });
+        if (roomState.unsold_players.length) {
+          const shortlist = document.createElement("section");
+          shortlist.className = "trade-section";
+          shortlist.innerHTML = `<h3>Unsold shortlist · Round ${roomState.unsold_round_number + 1} of 2</h3><p class="trade-copy">Choose players to nominate for the shared extra auction. Nominations are visible to everyone.</p>`;
+          roomState.unsold_players.forEach((player) => {
+            const label = document.createElement("label");
+            label.className = "trade-player-option";
+            label.innerHTML = `<input class="unsold-select" type="checkbox" data-player-id="${escapeHtml(player.id)}" ${roomState.my_nominations.includes(player.id) ? "checked" : ""} ${roomState.status !== "unsold_selection" ? "disabled" : ""}>
+              <span><strong>${escapeHtml(player.flag)} ${escapeHtml(player.name)}</strong><small>${escapeHtml(player.auction_set)} · ${escapeHtml(player.role)} · ${formatPrice(player.base_price)}${player.nominated_by.length ? ` · Nominated by ${player.nominated_by.map(escapeHtml).join(", ")}` : ""}</small></span>`;
+            shortlist.append(label);
+          });
+          root.append(shortlist);
+        }
+      }
+
+      function renderParticipants() {
+        const root = $("#participant-list");
+        root.innerHTML = "";
+        roomState.participants.forEach((participant) => {
+          const percentage = Math.max(0, Math.min(100, participant.purse / roomState.mode.purse * 100));
+          const roles = {};
+          participant.squad.forEach((player) => { roles[player.role] = (roles[player.role] || 0) + 1; });
+          const roleText = Object.entries(roles).map(([role, count]) => `${count} ${role}`).join(" · ") || "No players yet";
+          const card = document.createElement("article");
+          card.className = "participant";
+          card.innerHTML = `
+            <div class="participant-top">
+              <span class="team-badge">${escapeHtml(participant.team_id)}</span>
+              <span class="participant-name"><strong>${escapeHtml(participant.team_name)}</strong><small>${escapeHtml(participant.name)}${participant.is_host ? " · HOST" : ""}${participant.can_bid ? "" : " · OBSERVER"}</small></span>
+              <i class="online-dot ${participant.online ? "on" : ""}" title="${participant.online ? "Online" : "Offline"}"></i>
+            </div>
+            <div class="purse-row"><span>Purse left <b>₹${Number(participant.purse).toFixed(2)} Cr</b></span><span>${participant.squad_count}/${roomState.mode.max_squad}</span></div>
+            <div class="purse-track"><div class="purse-fill" style="width:${percentage}%"></div></div>
+            <div class="squad-summary"><b>${participant.overseas_count}/${roomState.mode.max_overseas} overseas</b><span>·</span><span>${escapeHtml(roleText)}</span></div>
+            ${participant.squad.length ? `<div class="squad-list">${participant.squad.map((player) => `<div class="squad-player"><strong>${escapeHtml(player.flag)} ${escapeHtml(player.name)}</strong><small>${escapeHtml(player.role)} · ${escapeHtml(player.country)} · ${player.overseas ? "Overseas" : "Domestic"} · ${formatPrice(player.price)}${player.stats ? ` · ${escapeHtml(player.stats)}` : ""}</small></div>`).join("")}</div>` : ""}`;
+          root.append(card);
+        });
+        $("#room-rules").textContent = `Purse ₹${roomState.mode.purse} Cr · Squad limit ${roomState.mode.max_squad} · Overseas limit ${roomState.mode.max_overseas}. IPL domestic players are Indian; ODI/Test domestic players match your selected country.`;
+      }
+
+      function renderControls() {
+        const viewer = roomState.participants.find((p) => p.id === roomState.viewer_id);
+        const isHost = Boolean(viewer?.is_host);
+        $("#host-controls").hidden = !isHost;
+        $("#host-start").hidden = roomState.status !== "waiting";
+        $("#host-unsold-start").hidden = !isHost || roomState.status !== "unsold_selection";
+        $("#host-pause").hidden = !["live", "closed", "paused"].includes(roomState.status);
+        $("#host-pause").innerHTML = roomState.status === "paused"
+          ? '<i class="fa-solid fa-play"></i> Resume'
+          : '<i class="fa-solid fa-pause"></i> Pause';
+        $("#host-end").hidden = roomState.status === "finished";
+        const bidButton = $("#bid-button");
+        const canBid = viewer && viewer.can_bid && roomState.status === "live" && roomState.current_player;
+        bidButton.disabled = !canBid || viewer.id === roomState.leader_id;
+        if (roomState.current_player) {
+          const nextBid = roomState.current_bid == null
+            ? Number(roomState.current_player.base_price)
+            : Math.min(
+              Number(roomState.max_bid),
+              Number(roomState.current_bid) + (Number(roomState.current_bid) < 1 ? .1 : .25)
+            );
+          bidButton.querySelector("span").textContent = roomState.current_bid == null
+            ? `Bid ${formatPrice(nextBid)}`
+            : `Raise to ${formatPrice(nextBid)}`;
+          bidButton.disabled = bidButton.disabled || Number(roomState.current_bid ?? 0) >= Number(roomState.max_bid);
+        } else {
+          bidButton.querySelector("span").textContent = "Place a bid";
+        }
+      }
+
+      function tradePlayerDetails(player) {
+        return `${escapeHtml(player.role)} · ${escapeHtml(player.country)} · ${player.overseas ? "Overseas" : "Domestic"} · ${formatPrice(player.price)}${player.stats ? ` · ${escapeHtml(player.stats)}` : ""}`;
+      }
+
+      function renderTradeChoices(root, players, prefix, selectedIds) {
+        root.innerHTML = "";
+        if (!players.length) {
+          root.innerHTML = '<div class="upcoming-empty">No players are available to select.</div>';
+          return;
+        }
+        players.forEach((player) => {
+          const label = document.createElement("label");
+          label.className = "trade-player-option";
+          label.innerHTML = `<input type="checkbox" name="${prefix}" value="${escapeHtml(player.id)}" ${selectedIds.has(player.id) ? "checked" : ""}>
+            <span><strong>${escapeHtml(player.flag)} ${escapeHtml(player.name)}</strong><small>${tradePlayerDetails(player)}</small></span>`;
+          root.append(label);
+        });
+      }
+
+      function renderProposalCard(proposal, viewerId, isHost) {
+        const incoming = proposal.target_id === viewerId;
+        const canRespond = incoming && proposal.status === "pending_response";
+        const describe = (player) => `${escapeHtml(player.flag)} ${escapeHtml(player.name)} (${escapeHtml(player.role)}, ${escapeHtml(player.country)}, ${player.overseas ? "Overseas" : "Domestic"}, ${formatPrice(player.price)}${player.stats ? `, ${escapeHtml(player.stats)}` : ""})`;
+        const offered = proposal.offered.map(describe).join("; ");
+        const requested = proposal.requested.map(describe).join("; ");
+        const reason = proposal.reason ? `<p class="trade-warning">Message: ${escapeHtml(proposal.reason)}</p>` : "";
+        const financial = proposal.financial_flags?.length
+          ? `<p class="trade-warning">Financial approval required: ${proposal.financial_flags.map((flag) => `${escapeHtml(flag.team_name)} purse would calculate to ${formatPrice(Math.abs(flag.calculated_purse))} ${flag.calculated_purse < 0 ? "below zero" : "above the limit"}`).join("; ")}</p>`
+          : "";
+        const buttons = canRespond
+          ? `<div class="trade-request-actions"><button class="control-btn" data-trade-action="accept" data-proposal-id="${escapeHtml(proposal.id)}">Accept</button><button class="control-btn control-danger" data-trade-action="reject" data-proposal-id="${escapeHtml(proposal.id)}">Reject</button></div>`
+          : "";
+        return `<article class="trade-request">
+          <h4>${incoming ? "TRADE REQUEST RECEIVED" : "Trade proposal"} · ${escapeHtml(incoming ? proposal.requester_team_name : proposal.target_team_name)}</h4>
+          <p>Requesting team: ${escapeHtml(proposal.requester_team_name)} · Receiving team: ${escapeHtml(proposal.target_team_name)}</p>
+          <p>Wants: ${requested || "—"}</p><p>Offers: ${offered || "—"}</p>
+          ${financial}${reason}<span class="trade-status">${escapeHtml(proposal.status.replaceAll("_", " "))}</span>${buttons}
+        </article>`;
+      }
+
+      function renderTradeCenter() {
+        const viewer = roomState.participants.find((participant) => participant.id === roomState.viewer_id);
+        const isHost = Boolean(viewer?.is_host);
+        const isOwner = Boolean(viewer?.can_bid);
+        const hostControls = $("#host-trade-controls");
+        hostControls.hidden = !isHost || roomState.status !== "finished";
+        $("#host-trade-start").hidden = roomState.trade_status !== "waiting";
+        $("#trade-duration").hidden = roomState.trade_status !== "waiting";
+        $("#host-trade-close").hidden = roomState.trade_status !== "open";
+        $("#host-trade-start").disabled = roomState.trade_status !== "waiting";
+        const tradeStatus = $("#trade-window-status");
+        tradeStatus.textContent = roomState.status !== "finished"
+          ? "Trading opens after the auction."
+          : roomState.trade_status === "waiting"
+            ? "The host has not opened the trade window."
+            : roomState.trade_status === "open"
+              ? `Trade window open · ${roomState.trade_duration} minutes · ${roomState.trade_time_left ?? 0}s remaining`
+              : "Trade window closed. Squads are locked.";
+
+        const builder = $("#trade-builder");
+        builder.hidden = roomState.status !== "finished"
+          || roomState.trade_status !== "open"
+          || !isOwner;
+        const targetSelect = $("#trade-target");
+        const targetId = targetSelect.value;
+        targetSelect.replaceChildren();
+        const otherTeams = roomState.participants.filter((participant) => participant.id !== viewer?.id);
+        otherTeams.forEach((participant) => {
+          const option = document.createElement("option");
+          option.value = participant.id;
+          option.textContent = `${participant.team_name} · ${participant.squad_count} players`;
+          targetSelect.append(option);
+        });
+        if (otherTeams.some((participant) => participant.id === targetId)) targetSelect.value = targetId;
+        const target = otherTeams.find((participant) => participant.id === targetSelect.value);
+        const offerSelections = new Set([...$("#trade-offer-list").querySelectorAll("input:checked")].map((input) => input.value));
+        const requestSelections = new Set([...$("#trade-request-list").querySelectorAll("input:checked")].map((input) => input.value));
+        renderTradeChoices($("#trade-offer-list"), viewer?.squad || [], "offer-player", offerSelections);
+        renderTradeChoices($("#trade-request-list"), target?.squad || [], "request-player", requestSelections);
+
+        const proposals = roomState.trade_proposals || [];
+        const incomingCount = proposals.filter((proposal) =>
+          proposal.target_id === viewer?.id && proposal.status === "pending_response"
+        ).length;
+        $("#trade-notification-count").textContent = incomingCount ? `·${incomingCount}` : "";
+        $("#trade-request-badge").textContent = incomingCount ? `(${incomingCount} new)` : "";
+        $("#trade-proposals").innerHTML = proposals.length
+          ? proposals
+            .filter((proposal) => proposal.status !== "host_review" || proposal.requester_id === viewer?.id || isHost)
+            .map((proposal) => renderProposalCard(proposal, viewer?.id, isHost)).join("")
+          : '<div class="upcoming-empty">No trade requests yet.</div>';
+        const hostReviews = proposals.filter((proposal) => proposal.status === "host_review");
+        $("#host-trade-review").hidden = !isHost || !hostReviews.length;
+        $("#host-trade-proposals").innerHTML = hostReviews.map((proposal) => {
+          const details = renderProposalCard(proposal, viewer?.id, true);
+          return details.replace(
+            '<span class="trade-status">',
+            `<div class="trade-request-actions"><button class="control-btn" data-trade-action="host-approve" data-proposal-id="${escapeHtml(proposal.id)}">Approve</button><button class="control-btn control-danger" data-trade-action="host-reject" data-proposal-id="${escapeHtml(proposal.id)}">Reject</button></div><span class="trade-status">`
+          );
+        }).join("");
+
+        const history = roomState.trade_history || [];
+        $("#trade-history-count").textContent = `${history.length} trades`;
+        $("#trade-history-list").innerHTML = history.length
+          ? history.slice().reverse().map((entry) => `<div class="trade-history-row">
+              <strong>${escapeHtml(entry.result.toUpperCase())}</strong> · ${escapeHtml(entry.requester_team_name)} ↔ ${escapeHtml(entry.target_team_name)}<br>
+              Sent: ${entry.offered.map((player) => `${escapeHtml(player.name)} (${escapeHtml(player.role)}, ${escapeHtml(player.country)}, ${formatPrice(player.price)})`).join(", ")} · Received: ${entry.requested.map((player) => `${escapeHtml(player.name)} (${escapeHtml(player.role)}, ${escapeHtml(player.country)}, ${formatPrice(player.price)})`).join(", ")}
+              ${entry.reason ? `<br>Reason: ${escapeHtml(entry.reason)}` : ""}
+            </div>`).join("")
+          : '<div class="upcoming-empty">No completed trade decisions yet.</div>';
+
+        $("#host-activity").hidden = !isHost;
+        $("#host-activity-list").innerHTML = isHost && roomState.activity_log.length
+          ? roomState.activity_log.slice().reverse().map((item) =>
+            `<div class="trade-history-row">${escapeHtml(item.actor)} · ${escapeHtml(item.action.replaceAll("_", " "))}<br><small>${escapeHtml(item.created_at)}</small></div>`
+          ).join("")
+          : '<div class="upcoming-empty">No host actions logged yet.</div>';
+      }
+
+      function renderRoom() {
+        if (!roomState) return;
+        $("#room-mode-title").textContent = roomState.mode.name;
+        renderStatus();
+        renderPlayer();
+        renderUpcoming();
+        renderParticipants();
+        renderControls();
+        renderTradeCenter();
+      }
+
+      function setConnection(connected) {
+        $("#connection-label").textContent = connected ? "Connected" : "Reconnecting";
+        $(".nav .status-dot").style.background = connected ? "var(--green)" : "var(--orange)";
+      }
+
+      async function loadConfig() {
+        try {
+          const response = await fetch("/api/config");
+          if (!response.ok) throw new Error(`Server returned ${response.status}`);
+          config = await response.json();
+          $("#create-mode").replaceChildren(...config.modes.map((mode) => {
+            const option = document.createElement("option");
+            option.value = mode.id;
+            option.textContent = `${mode.name} · ${mode.player_count} players`;
+            return option;
+          }));
+          loadCreateTeams();
+          const queryCode = new URLSearchParams(location.search).get("room");
+          if (queryCode) $("#join-code").value = queryCode.toUpperCase();
+        } catch (error) {
+          notify(`Could not load auction formats: ${error.message}`);
+        }
+      }
+
+      async function restoreSession() {
+        if (!session) {
+          const queryCode = new URLSearchParams(location.search).get("room");
+          if (queryCode) openModal("join-modal");
+          return;
+        }
+        const response = await callSocket("reconnect_room", session);
+        if (response.ok) {
+          enterRoom(response.state);
+        } else {
+          localStorage.removeItem("pavilion-session");
+          session = null;
+          if (new URLSearchParams(location.search).has("room")) openModal("join-modal");
+          notify(response.error);
+        }
+      }
+
+      socket.on("connect", () => { setConnection(true); restoreSession(); });
+      socket.on("disconnect", () => setConnection(false));
+      socket.on("room_state", (state) => {
+        if (session && state.code === session.code) {
+          const wasLive = roomState?.status === "live";
+          consumeSoundEvent(state);
+          roomState = state;
+          localDeadline = state.time_left === null ? null : Date.now() + Number(state.time_left) * 1000;
+          localAdvanceDeadline = state.advance_time_left === null
+            ? null
+            : Date.now() + Number(state.advance_time_left) * 1000;
+          localTradeDeadline = state.trade_time_left === null
+            ? null
+            : Date.now() + Number(state.trade_time_left) * 1000;
+          renderRoom();
+          if (wasLive && state.status === "closed" && state.result) {
+            notify(state.result.type === "sold"
+              ? `${state.result.player} sold to ${state.result.team}!`
+              : `${state.result.player} went unsold.`);
+          }
+        }
+      });
+
+      $("#mode-grid").addEventListener("click", (event) => {
+        const card = event.target.closest("[data-mode]");
+        if (card) {
+          $("#create-mode").value = card.dataset.mode;
+          loadCreateTeams();
+          openModal("create-modal");
+        }
+      });
+      $("#hero-create").addEventListener("click", () => openModal("create-modal"));
+      $("#hero-join").addEventListener("click", () => openModal("join-modal"));
+      $("#nav-join").addEventListener("click", () => openModal("join-modal"));
+      $("#create-mode").addEventListener("change", loadCreateTeams);
+      $("#brand-home").addEventListener("click", (event) => {
+        event.preventDefault();
+        if (roomState) leaveRoom();
+      });
+      document.querySelectorAll("[data-close]").forEach((button) => {
+        button.addEventListener("click", () => closeModal(button.dataset.close));
+      });
+      document.querySelectorAll(".panel-tab").forEach((button) => {
+        button.addEventListener("click", () => {
+          document.querySelectorAll(".panel-tab").forEach((tab) => {
+            const active = tab === button;
+            tab.classList.toggle("active", active);
+            tab.setAttribute("aria-selected", String(active));
+          });
+          document.querySelectorAll(".side-panel [role=tabpanel]").forEach((panel) => {
+            panel.hidden = panel.id !== button.dataset.panel;
+          });
+        });
+      });
+      document.querySelectorAll(".modal-backdrop").forEach((backdrop) => {
+        backdrop.addEventListener("click", (event) => {
+          if (event.target === backdrop) backdrop.classList.remove("open");
+        });
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") document.querySelectorAll(".modal-backdrop.open").forEach((modal) => modal.classList.remove("open"));
+      });
+
+      $("#create-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        showError("create-error", "");
+        const response = await callSocket("create_room", {
+          mode_id: $("#create-mode").value,
+          name: $("#create-name").value,
+          team_id: $("#create-team").value,
+          timer_seconds: Number($("#create-timer").value),
+          max_bid: Number($("#create-max-bid").value),
+          host_participates: $("#host-participates").checked
+        });
+        if (!response.ok) return showError("create-error", response.error);
+        closeModal("create-modal");
+        rememberSession(response);
+        notify("Room created. Share the code with your friends.");
+      });
+
+      $("#find-room").addEventListener("click", async () => {
+        showError("join-error", "");
+        const code = $("#join-code").value.trim().toUpperCase();
+        if (!code) return showError("join-error", "Enter a room code first.");
+        try {
+          const response = await fetch(`/api/rooms/${encodeURIComponent(code)}`);
+          const body = await response.json();
+          if (!response.ok) throw new Error(body.error || "Room not found.");
+          lookup = body;
+          renderTeams($("#join-team"), body.teams, "Select a team", false);
+          $("#join-submit").disabled = body.status === "finished" || body.participants >= 10;
+          $("#lookup-result").textContent = `${body.mode_name} · ${body.participants}/10 seats taken`;
+          $("#lookup-result").classList.add("show");
+        } catch (error) {
+          lookup = null;
+          $("#join-team").disabled = true;
+          $("#join-submit").disabled = true;
+          $("#join-team").innerHTML = '<option value="">Find a room first</option>';
+          $("#lookup-result").classList.remove("show");
+          showError("join-error", error.message);
+        }
+      });
+
+      $("#join-code").addEventListener("input", () => {
+        $("#join-code").value = $("#join-code").value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
+        lookup = null;
+        $("#join-team").disabled = true;
+        $("#join-submit").disabled = true;
+        $("#lookup-result").classList.remove("show");
+      });
+      $("#join-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        showError("join-error", "");
+        if (!lookup) return showError("join-error", "Find a room before joining.");
+        const response = await callSocket("join_room", {
+          code: $("#join-code").value,
+          name: $("#join-name").value,
+          team_id: $("#join-team").value
+        });
+        if (!response.ok) return showError("join-error", response.error);
+        closeModal("join-modal");
+        rememberSession(response);
+        notify(`You joined ${response.state.mode.name}. Good luck!`);
+      });
+
+      $("#copy-invite").addEventListener("click", async () => {
+        if (!roomState) return;
+        const invite = `${location.origin}${location.pathname}?room=${roomState.code}`;
+        try {
+          await navigator.clipboard.writeText(invite);
+          notify("Invite link copied to clipboard.");
+        } catch {
+          notify(`Share room code ${roomState.code} with your friends.`);
+        }
+      });
+      $("#leave-room").addEventListener("click", () => {
+        leaveRoom();
+        notify("You left the room view.");
+      });
+
+      async function control(action, extra = {}) {
+        if (!session) return;
+        const response = await callSocket("room_action", { ...session, action, ...extra });
+        if (!response.ok) notify(response.error);
+      }
+      $("#host-start").addEventListener("click", () => control("start"));
+      $("#host-pause").addEventListener("click", () => control("pause"));
+      $("#host-unsold-start").addEventListener("click", () => control("start_unsold_round"));
+      $("#host-end").addEventListener("click", () => {
+        if (confirm("End this auction for everyone?")) control("end");
+      });
+      $("#bid-button").addEventListener("click", async () => {
+        if (!session) return;
+        const response = await callSocket("place_bid", session);
+        if (!response.ok) notify(response.error);
+      });
+      $("#upcoming-panel").addEventListener("change", async (event) => {
+        const checkbox = event.target.closest(".unsold-select");
+        if (!checkbox || !session) return;
+        const response = await callSocket("nominate_unsold", {
+          ...session,
+          player_id: checkbox.dataset.playerId,
+          selected: checkbox.checked,
+        });
+        if (!response.ok) {
+          checkbox.checked = !checkbox.checked;
+          notify(response.error);
+        }
+      });
+      $("#trade-target").addEventListener("change", () => {
+        if (roomState) renderTradeCenter();
+      });
+      $("#trade-propose").addEventListener("click", async () => {
+        const offeredIds = [...$("#trade-offer-list").querySelectorAll("input:checked")].map((input) => input.value);
+        const requestedIds = [...$("#trade-request-list").querySelectorAll("input:checked")].map((input) => input.value);
+        const response = await callSocket("propose_trade", {
+          ...session,
+          target_id: $("#trade-target").value,
+          offered_ids: offeredIds,
+          requested_ids: requestedIds,
+        });
+        if (!response.ok) notify(response.error);
+        else notify(response.status === "host_review" ? "Trade sent to the host for financial review." : "Trade proposal sent.");
+      });
+      $("#host-trade-start").addEventListener("click", () => control("start_trade", {
+        duration_minutes: Number($("#trade-duration").value),
+      }));
+      $("#host-trade-close").addEventListener("click", () => control("close_trade"));
+      $("#trade-center-panel").addEventListener("click", async (event) => {
+        const button = event.target.closest("[data-trade-action]");
+        if (!button || !session) return;
+        const action = button.dataset.tradeAction;
+        const proposalId = button.dataset.proposalId;
+        if (action === "accept" || action === "reject") {
+          const reason = action === "reject"
+            ? (prompt("Optional rejection reason:") || "")
+            : "";
+          const response = await callSocket("respond_trade", {
+            ...session,
+            proposal_id: proposalId,
+            decision: action,
+            reason,
+          });
+          if (!response.ok) notify(response.error);
+          else notify(action === "accept" ? "Trade accepted. Both squads were updated." : "Trade rejected.");
+        } else {
+          const decision = action === "host-approve" ? "approve" : "reject";
+          const reason = decision === "reject"
+            ? (prompt("Optional reason for rejecting this trade:") || "")
+            : "";
+          const response = await callSocket("host_trade_decision", {
+            ...session,
+            proposal_id: proposalId,
+            decision,
+            reason,
+          });
+          if (!response.ok) notify(response.error);
+          else notify(decision === "approve" ? "Financial exception approved; awaiting team response." : "Trade rejected by host.");
+        }
+      });
+      $("#sound-toggle").addEventListener("click", () => {
+        soundEnabled = !soundEnabled;
+        localStorage.setItem("pavilion-sound-muted", String(!soundEnabled));
+        $("#sound-toggle").textContent = soundEnabled ? "Sound on" : "Sound muted";
+        $("#sound-toggle").setAttribute("aria-pressed", String(!soundEnabled));
+        if (soundEnabled) playAuctionSound("bid");
+      });
+      document.addEventListener("pointerdown", () => {
+        if (!window.AudioContext) return;
+        try {
+          audioContext ||= new AudioContext();
+          if (audioContext.state === "suspended") {
+            audioContext.resume().catch((error) => console.warn("Auction audio could not be resumed.", error));
+          }
+        } catch (error) {
+          console.warn("Auction audio is unavailable.", error);
+        }
+      }, { once: true });
+
+      setInterval(() => {
+        if (!roomState) return;
+        if (roomState.status === "live" && localDeadline !== null) {
+          const seconds = Math.max(0, (localDeadline - Date.now()) / 1000);
+          const fraction = Math.max(0, Math.min(1, seconds / roomState.timer_seconds));
+          $("#timer-label").textContent = "TIME TO BID";
+          $("#timer-text").textContent = `${seconds.toFixed(1)}s`;
+          $("#timer-fill").style.width = `${fraction * 100}%`;
+          $("#timer-fill").classList.toggle("urgent", seconds < Math.min(2, roomState.timer_seconds / 3));
+        } else if (roomState.status === "closed" && localAdvanceDeadline !== null) {
+          const seconds = Math.max(0, (localAdvanceDeadline - Date.now()) / 1000);
+          $("#timer-label").textContent = "NEXT PLAYER";
+          $("#timer-text").textContent = `${seconds.toFixed(1)}s`;
+          $("#timer-fill").style.width = `${Math.max(0, Math.min(1, seconds / 2)) * 100}%`;
+          $("#timer-fill").classList.remove("urgent");
+        }
+        if (roomState.trade_status === "open" && localTradeDeadline !== null) {
+          const seconds = Math.max(0, (localTradeDeadline - Date.now()) / 1000);
+          $("#trade-window-status").textContent =
+            `Trade window open · ${roomState.trade_duration} minutes · ${Math.ceil(seconds)}s remaining`;
+        }
+      }, 100);
+
+      $("#sound-toggle").textContent = soundEnabled ? "Sound on" : "Sound muted";
+      $("#sound-toggle").setAttribute("aria-pressed", String(!soundEnabled));
+      loadConfig();
+    })();
+  </script>
+</body>
+</html>

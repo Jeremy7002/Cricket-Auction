@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: pavilion-cricket-auction
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --worker-class gthread --workers 1 --threads 100 server:app
+    healthCheckPath: /health
+    envVars:
+      - key: AUCTION_SECRET_KEY
+        generateValue: true
