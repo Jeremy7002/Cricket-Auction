@@ -585,9 +585,31 @@
       const homeView = $("#home-view");
       const roomView = $("#room-view");
       const toast = $("#toast");
+      function loadSavedSession() {
+        const saved = localStorage.getItem("pavilion-session");
+        if (!saved) return null;
+        try {
+          const value = JSON.parse(saved);
+          if (
+            value &&
+            typeof value.code === "string" &&
+            /^[A-Z0-9]{6}$/.test(value.code) &&
+            typeof value.participant_id === "string" &&
+            value.participant_id &&
+            typeof value.credential === "string" &&
+            value.credential
+          ) {
+            return value;
+          }
+        } catch (error) {
+          if (!(error instanceof SyntaxError)) throw error;
+        }
+        localStorage.removeItem("pavilion-session");
+        return null;
+      }
       let config = null;
       let roomState = null;
-      let session = null;
+      let session = loadSavedSession();
       let lookup = null;
       let localDeadline = null;
       let localAdvanceDeadline = null;
