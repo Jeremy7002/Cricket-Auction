@@ -1,3 +1,5 @@
+import copy
+import hashlib
 import os
 import random
 import secrets
@@ -6,11 +8,14 @@ import threading
 import time
 import uuid
 from datetime import datetime, timezone
+from functools import wraps
 
 from flask import Flask, jsonify, render_template, request
 from flask_socketio import SocketIO, emit, join_room as socket_join_room, leave_room
+from sqlalchemy.exc import SQLAlchemyError
 
 from catalog import MODES
+from database import clear_rooms, load_rooms, save_rooms
 
 
 app = Flask(__name__)
@@ -19,6 +24,8 @@ socketio = SocketIO(app, async_mode="threading")
 
 _rooms = {}
 _rooms_lock = threading.RLock()
+_durable_rooms = {}
+_persistence_context = threading.local()
 _ALLOWED_TIMERS = {2, 5, 8, 10}
 _ALLOWED_MAX_BIDS = {25.0, 30.0}
 _ALLOWED_TRADE_DURATIONS = {5, 10, 15, 20, 25}
@@ -47,9 +54,14 @@ def _team(mode_id, team_id):
 
 def _participant(room, participant_id, credential):
     participant = room["participants"].get(participant_id)
-    if not participant or not secrets.compare_digest(
-        participant["credential"], str(credential or "")
-    ):
+    if not participant:
+        return None
+    supplied_credential = str(credential or "")
+    if participant.get("_credential_hashed"):
+        supplied_credential = hashlib.sha256(
+            supplied_credential.encode("utf-8")
+        ).hexdigest()
+    if not secrets.compare_digest(participant["credential"], supplied_credential):
         return None
     return participant
 
@@ -248,7 +260,7 @@ def _room_state(room, viewer_id):
     }
 
 
-def _broadcast(room):
+def _emit_room_state(room):
     for participant in room["participants"].values():
         if participant["online"] and participant["sid"]:
             socketio.emit(
@@ -256,6 +268,101 @@ def _broadcast(room):
                 _room_state(room, participant["id"]),
                 to=participant["sid"],
             )
+
+
+def _serialized_room(room):
+    state = copy.deepcopy(room)
+    state["sold_ids"] = sorted(state["sold_ids"])
+    for participant in state["participants"].values():
+        credential = participant.pop("credential")
+        if participant.pop("_credential_hashed", False):
+            participant["credential_hash"] = credential
+        else:
+            participant["credential_hash"] = hashlib.sha256(
+                credential.encode("utf-8")
+            ).hexdigest()
+        participant["sid"] = None
+        participant["online"] = False
+    return state
+
+
+def _persist_rooms(codes):
+    room_states = [
+        (code, _rooms[code])
+        for code in sorted(set(codes))
+        if code in _rooms
+    ]
+    try:
+        save_rooms([
+            (code, _serialized_room(room))
+            for code, room in room_states
+        ])
+    except (SQLAlchemyError, TypeError, ValueError):
+        app.logger.exception("Could not save auction room state")
+        notified_sids = set()
+        for code, _ in room_states:
+            committed = _durable_rooms.get(code)
+            if committed is None:
+                _rooms.pop(code, None)
+                continue
+            _rooms[code] = copy.deepcopy(committed)
+            restored = _rooms[code]
+            for participant in restored["participants"].values():
+                sid = participant["sid"]
+                if participant["online"] and sid:
+                    notified_sids.add(sid)
+                    socketio.emit(
+                        "persistence_error",
+                        {"message": "A room update could not be saved and was rolled back."},
+                        to=sid,
+                    )
+            _emit_room_state(restored)
+        return False, notified_sids
+
+    for code, room in room_states:
+        _durable_rooms[code] = copy.deepcopy(room)
+    for _, room in room_states:
+        _emit_room_state(room)
+    return True, set()
+
+
+def _broadcast(room):
+    pending = getattr(_persistence_context, "pending_rooms", None)
+    if pending is not None:
+        pending.add(room["code"])
+        return True
+    return _persist_rooms([room["code"]])[0]
+
+
+def _persist_socket_event(handler):
+    @wraps(handler)
+    def wrapped(data=None):
+        with _rooms_lock:
+            _persistence_context.pending_rooms = set()
+            try:
+                result = handler(data)
+                pending = _persistence_context.pending_rooms
+                if isinstance(result, dict) and result.get("ok"):
+                    code = result.get("code")
+                    if code in _rooms:
+                        pending.add(code)
+                if pending:
+                    saved, notified_sids = _persist_rooms(pending)
+                    if not saved:
+                        sid = request.sid
+                        if sid not in notified_sids:
+                            socketio.emit(
+                                "persistence_error",
+                                {"message": "A room update could not be saved and was rolled back."},
+                                to=sid,
+                            )
+                        return _ack_error(
+                            "The room update could not be saved. It was rolled back; please try again."
+                        )
+                return result
+            finally:
+                _persistence_context.pending_rooms = None
+    return wrapped
 
 
 def _ack_error(message):
@@ -456,7 +563,8 @@ def _timer_worker(code, turn_id):
                 return
             if room["deadline"] and room["deadline"] <= time.time():
                 _finish_player(room)
-                _broadcast(room)
+                if not _broadcast(room):
+                    return
                 return
 
 
@@ -470,7 +578,8 @@ def _auto_advance_worker(code, turn_id):
             if room["advance_deadline"] and room["advance_deadline"] <= time.time():
                 room["advance_deadline"] = None
                 _advance(room)
-                _broadcast(room)
+                if not _broadcast(room):
+                    return
                 return
 
 
@@ -567,6 +676,7 @@ def room_lookup(code):
 
 
 @socketio.on("create_room")
+@_persist_socket_event
 def create_room(data):
     data = data or {}
     mode_id = str(data.get("mode_id", ""))
@@ -599,6 +709,7 @@ def create_room(data):
 
 
 @socketio.on("join_room")
+@_persist_socket_event
 def join_existing_room(data):
     data = data or {}
     code = str(data.get("code", "")).strip().upper()
@@ -637,6 +748,7 @@ def join_existing_room(data):
 
 
 @socketio.on("reconnect_room")
+@_persist_socket_event
 def reconnect_room(data):
     data = data or {}
     with _rooms_lock:
@@ -649,7 +761,7 @@ def reconnect_room(data):
         participant["online"] = True
         socket_join_room(room["code"])
         _broadcast(room)
-        return _ack_room(room, participant, participant["credential"])
+        return _ack_room(room, participant, str(data.get("credential", "")))
 
 
 def _trade_player_snapshot(player):
@@ -774,11 +886,13 @@ def _trade_timer_worker(code, turn_id):
                 return
             if room["trade_deadline"] and room["trade_deadline"] <= time.time():
                 _close_trade_window(room, "system")
-                _broadcast(room)
+                if not _broadcast(room):
+                    return
                 return
 
 
 @socketio.on("room_action")
+@_persist_socket_event
 def room_action(data):
     data = data or {}
     action = str(data.get("action", ""))
@@ -925,6 +1039,7 @@ def room_action(data):
 
 
 @socketio.on("place_bid")
+@_persist_socket_event
 def place_bid(data):
     data = data or {}
     with _rooms_lock:
@@ -980,6 +1095,7 @@ def place_bid(data):
 
 
 @socketio.on("nominate_unsold")
+@_persist_socket_event
 def nominate_unsold(data):
     data = data or {}
     with _rooms_lock:
@@ -1010,6 +1126,7 @@ def nominate_unsold(data):
 
 
 @socketio.on("propose_trade")
+@_persist_socket_event
 def propose_trade(data):
     data = data or {}
     with _rooms_lock:
@@ -1077,6 +1194,7 @@ def propose_trade(data):
 
 
 @socketio.on("host_trade_decision")
+@_persist_socket_event
 def host_trade_decision(data):
     data = data or {}
     with _rooms_lock:
@@ -1154,6 +1272,7 @@ def _record_trade_history(room, proposal, result, reason=None):
 
 
 @socketio.on("respond_trade")
+@_persist_socket_event
 def respond_trade(data):
     data = data or {}
     with _rooms_lock:
@@ -1247,7 +1366,8 @@ def respond_trade(data):
 
 
 @socketio.on("disconnect")
-def disconnect():
+@_persist_socket_event
+def disconnect(data=None):
     with _rooms_lock:
         for room in _rooms.values():
             for participant in room["participants"].values():
@@ -1255,6 +1375,37 @@ def disconnect():
                     participant["online"] = False
                     participant["sid"] = None
                     _broadcast(room)
+
+
+def _restore_persisted_rooms():
+    restored_rooms = load_rooms()
+    with _rooms_lock:
+        for code, room in restored_rooms.items():
+            room["sold_ids"] = set(room["sold_ids"])
+            for participant in room["participants"].values():
+                participant["credential"] = participant.pop("credential_hash")
+                participant["_credential_hashed"] = True
+                participant["sid"] = None
+                participant["online"] = False
+            _rooms[code] = room
+            _durable_rooms[code] = copy.deepcopy(room)
+
+        for room in _rooms.values():
+            if room["status"] == "live" and room["deadline"]:
+                socketio.start_background_task(
+                    _timer_worker, room["code"], room["turn_id"]
+                )
+            elif room["status"] == "closed" and room["advance_deadline"]:
+                socketio.start_background_task(
+                    _auto_advance_worker, room["code"], room["turn_id"]
+                )
+            if room["trade_status"] == "open" and room["trade_deadline"]:
+                socketio.start_background_task(
+                    _trade_timer_worker, room["code"], room["trade_turn_id"]
+                )
+
+
+_restore_persisted_rooms()
 
 
 if __name__ == "__main__":

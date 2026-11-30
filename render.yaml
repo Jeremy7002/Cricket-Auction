@@ -7,5 +7,9 @@ services:
     startCommand: gunicorn --worker-class gthread --workers 1 --threads 100 server:app
     healthCheckPath: /health
     envVars:
+      - key: AUCTION_ENV
+        value: production
       - key: AUCTION_SECRET_KEY
         generateValue: true
+      - key: DATABASE_URL
+        sync: false

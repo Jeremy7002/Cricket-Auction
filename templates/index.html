@@ -1115,6 +1115,9 @@
 
       socket.on("connect", () => { setConnection(true); restoreSession(); });
       socket.on("disconnect", () => setConnection(false));
+      socket.on("persistence_error", (data) => {
+        notify(data?.message || "A room update could not be saved. Please try again.");
+      });
       socket.on("room_state", (state) => {
         if (session && state.code === session.code) {
           const wasLive = roomState?.status === "live";

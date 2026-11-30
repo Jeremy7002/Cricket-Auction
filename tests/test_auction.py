@@ -1,14 +1,21 @@
-import unittest
+import os
 import time
+import unittest
 from unittest.mock import patch
 
+os.environ["DATABASE_URL"] = "sqlite://"
+os.environ.pop("AUCTION_ENV", None)
+
 import server
+from sqlalchemy.exc import OperationalError
 
 
 class AuctionRoomTests(unittest.TestCase):
     def setUp(self):
+        server.clear_rooms()
         with server._rooms_lock:
             server._rooms.clear()
+            server._durable_rooms.clear()
         self.flask_client = server.app.test_client()
         self.host = server.socketio.test_client(
             server.app, flask_test_client=self.flask_client
@@ -16,8 +23,10 @@ class AuctionRoomTests(unittest.TestCase):
 
     def tearDown(self):
         self.host.disconnect()
+        server.clear_rooms()
         with server._rooms_lock:
             server._rooms.clear()
+            server._durable_rooms.clear()
 
     def create_room(self, host_participates=True, max_bid=25):
         return self.host.emit("create_room", {
@@ -28,6 +37,75 @@ class AuctionRoomTests(unittest.TestCase):
             "max_bid": max_bid,
             "host_participates": host_participates,
         }, callback=True)
+
+    def test_room_state_is_persisted_and_restored_offline(self):
+        created = self.create_room()
+        with patch.object(server.socketio, "start_background_task"):
+            started = self.host.emit("room_action", {
+                "code": created["code"],
+                "participant_id": created["participant_id"],
+                "credential": created["credential"],
+                "action": "start",
+            }, callback=True)
+        self.assertTrue(started["ok"])
+
+        saved = server.load_rooms()[created["code"]]
+        self.assertEqual(saved["status"], "live")
+        self.assertIsNotNone(saved["current_player"])
+        self.assertEqual(saved["host_id"], created["participant_id"])
+        self.assertFalse(
+            saved["participants"][created["participant_id"]]["online"]
+        )
+        self.assertIsNone(
+            saved["participants"][created["participant_id"]]["sid"]
+        )
+        self.assertNotIn(
+            "credential",
+            saved["participants"][created["participant_id"]],
+        )
+
+        with server._rooms_lock:
+            server._rooms.clear()
+            server._durable_rooms.clear()
+        with patch.object(server.socketio, "start_background_task"):
+            server._restore_persisted_rooms()
+
+        restored = server._rooms[created["code"]]
+        self.assertEqual(restored["status"], "live")
+        self.assertIsInstance(restored["sold_ids"], set)
+        participant = restored["participants"][created["participant_id"]]
+        self.assertFalse(participant["online"])
+        self.assertIsNone(participant["sid"])
+        self.assertIs(
+            server._participant(
+                restored, created["participant_id"], created["credential"]
+            ),
+            participant,
+        )
+
+        reconnected = self.host.emit("reconnect_room", {
+            "code": created["code"],
+            "participant_id": created["participant_id"],
+            "credential": created["credential"],
+        }, callback=True)
+        self.assertTrue(reconnected["ok"])
+        self.assertEqual(reconnected["credential"], created["credential"])
+
+    def test_room_creation_rolls_back_if_database_write_fails(self):
+        with self.assertLogs("server", level="ERROR"):
+            with patch(
+                "server.save_rooms",
+                side_effect=OperationalError(
+                    "INSERT INTO auction_rooms",
+                    {},
+                    RuntimeError("database unavailable"),
+                ),
+            ):
+                result = self.create_room()
+
+        self.assertFalse(result["ok"])
+        self.assertIn("could not be saved", result["error"])
+        self.assertEqual(server._rooms, {})
 
     def join(self, code, name="Guest", team_id="MI"):
         client = server.socketio.test_client(
