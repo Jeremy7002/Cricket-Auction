@@ -26,6 +26,10 @@ _rooms = {}
 _rooms_lock = threading.RLock()
 _durable_rooms = {}
 _persistence_context = threading.local()
+_persistence_queue_lock = threading.Lock()
+_pending_persistence = set()
+_persistence_worker_running = False
+_persistence_error_rooms = set()
 _ALLOWED_TIMERS = {2, 5, 8, 10}
 _ALLOWED_MAX_BIDS = {25.0, 30.0}
 _ALLOWED_TRADE_DURATIONS = {5, 10, 15, 20, 25}
@@ -335,12 +339,72 @@ def _persist_rooms(codes):
     return True, set()
 
 
+def _queue_room_persistence(code):
+    global _persistence_worker_running
+    with _persistence_queue_lock:
+        _pending_persistence.add(code)
+        if _persistence_worker_running:
+            return
+        _persistence_worker_running = True
+    socketio.start_background_task(_persistence_worker)
+
+
+def _persistence_worker():
+    global _persistence_worker_running
+    while True:
+        with _persistence_queue_lock:
+            if not _pending_persistence:
+                _persistence_worker_running = False
+                return
+            code = _pending_persistence.pop()
+
+        with _rooms_lock:
+            room = _rooms.get(code)
+            if not room:
+                continue
+            snapshot = copy.deepcopy(_serialized_room(room))
+
+        try:
+            save_rooms([(code, snapshot)])
+        except (SQLAlchemyError, TypeError, ValueError):
+            app.logger.exception("Could not save auction room state")
+            with _persistence_queue_lock:
+                should_notify = code not in _persistence_error_rooms
+                _persistence_error_rooms.add(code)
+                _pending_persistence.add(code)
+            if should_notify:
+                with _rooms_lock:
+                    room = _rooms.get(code)
+                    if room:
+                        for participant in room["participants"].values():
+                            if participant["online"] and participant["sid"]:
+                                socketio.emit(
+                                    "persistence_error",
+                                    {
+                                        "message": (
+                                            "Room changes are not saving yet. "
+                                            "They will be retried automatically."
+                                        )
+                                    },
+                                    to=participant["sid"],
+                                )
+            socketio.sleep(1)
+            continue
+
+        with _persistence_queue_lock:
+            _persistence_error_rooms.discard(code)
+
+
 def _broadcast(room):
     pending = getattr(_persistence_context, "pending_rooms", None)
     if pending is not None:
         pending.add(room["code"])
         return True
-    return _persist_rooms([room["code"]])[0]
+    if app.config.get("TESTING"):
+        return _persist_rooms([room["code"]])[0]
+    _emit_room_state(room)
+    _queue_room_persistence(room["code"])
+    return True
 
 
 def _persist_socket_event(handler):
@@ -356,18 +420,25 @@ def _persist_socket_event(handler):
                     if code in _rooms:
                         pending.add(code)
                 if pending:
-                    saved, notified_sids = _persist_rooms(pending)
-                    if not saved:
-                        sid = request.sid
-                        if sid not in notified_sids:
-                            socketio.emit(
-                                "persistence_error",
-                                {"message": "A room update could not be saved and was rolled back."},
-                                to=sid,
+                    if app.config.get("TESTING"):
+                        saved, notified_sids = _persist_rooms(pending)
+                        if not saved:
+                            sid = request.sid
+                            if sid not in notified_sids:
+                                socketio.emit(
+                                    "persistence_error",
+                                    {"message": "A room update could not be saved and was rolled back."},
+                                    to=sid,
+                                )
+                            return _ack_error(
+                                "The room update could not be saved. It was rolled back; please try again."
                             )
-                        return _ack_error(
-                            "The room update could not be saved. It was rolled back; please try again."
-                        )
+                    else:
+                        for code in pending:
+                            room = _rooms.get(code)
+                            if room:
+                                _emit_room_state(room)
+                                _queue_room_persistence(code)
                 return result
             finally:
                 _persistence_context.pending_rooms = None

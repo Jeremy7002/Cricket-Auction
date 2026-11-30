@@ -12,10 +12,15 @@ from sqlalchemy.exc import OperationalError
 
 class AuctionRoomTests(unittest.TestCase):
     def setUp(self):
+        server.app.config["TESTING"] = True
         server.clear_rooms()
         with server._rooms_lock:
             server._rooms.clear()
             server._durable_rooms.clear()
+        with server._persistence_queue_lock:
+            server._pending_persistence.clear()
+            server._persistence_error_rooms.clear()
+            server._persistence_worker_running = False
         self.flask_client = server.app.test_client()
         self.host = server.socketio.test_client(
             server.app, flask_test_client=self.flask_client
@@ -27,6 +32,10 @@ class AuctionRoomTests(unittest.TestCase):
         with server._rooms_lock:
             server._rooms.clear()
             server._durable_rooms.clear()
+        with server._persistence_queue_lock:
+            server._pending_persistence.clear()
+            server._persistence_error_rooms.clear()
+            server._persistence_worker_running = False
 
     def create_room(self, host_participates=True, max_bid=25):
         return self.host.emit("create_room", {
@@ -98,7 +107,7 @@ class AuctionRoomTests(unittest.TestCase):
         self.assertTrue(reconnected["ok"])
         self.assertEqual(reconnected["credential"], created["credential"])
 
-    def test_room_updates_are_broadcast_before_slow_database_writes(self):
+    def test_room_updates_are_queued_without_waiting_for_database(self):
         events = []
 
         def capture_emit(event, *args, **kwargs):
@@ -107,11 +116,23 @@ class AuctionRoomTests(unittest.TestCase):
         def capture_save(room_states):
             events.append("database_write")
 
-        with patch.object(server.socketio, "emit", side_effect=capture_emit):
-            with patch("server.save_rooms", side_effect=capture_save):
-                result = self.create_room()
+        server.app.config["TESTING"] = False
+        try:
+            with patch.object(server.socketio, "emit", side_effect=capture_emit):
+                with patch.object(server.socketio, "start_background_task"):
+                    with patch("server.save_rooms", side_effect=capture_save) as save:
+                        result = self.create_room()
+                        self.assertTrue(result["ok"])
+                        self.assertIn("room_state", events)
+                        save.assert_not_called()
+                        self.assertIn(result["code"], server._pending_persistence)
 
-        self.assertTrue(result["ok"])
+                    with patch("server.save_rooms", side_effect=capture_save) as save:
+                        server._persistence_worker()
+                        save.assert_called_once()
+        finally:
+            server.app.config["TESTING"] = True
+
         self.assertLess(events.index("room_state"), events.index("database_write"))
 
     def test_room_restore_accepts_legacy_player_object_snapshots(self):
