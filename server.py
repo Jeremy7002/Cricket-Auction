@@ -1,5 +1,6 @@
 import copy
 import hashlib
+import math
 import os
 import random
 import secrets
@@ -116,6 +117,18 @@ def _public_player(player, status=None):
     }
 
 
+def _available_teams(room):
+    taken = {
+        participant["team_id"]
+        for participant in room["participants"].values()
+        if participant.get("active", True)
+    }
+    return [
+        dict(team, taken=team["id"] in taken)
+        for team in MODES[room["mode_id"]]["teams"]
+    ]
+
+
 def _public_participant(participant, mode, viewer_id=None):
     squad = []
     for item in participant["squad"]:
@@ -141,6 +154,7 @@ def _public_participant(participant, mode, viewer_id=None):
         "team_country": participant["team_country"],
         "online": participant["online"],
         "can_bid": participant["can_bid"],
+        "is_spectator": participant.get("is_spectator", False),
         "purse": round(participant["purse"], 2),
         "spent": round(participant["spent"], 2),
         "squad_count": len(squad),
@@ -159,7 +173,8 @@ def _room_state(room, viewer_id):
     mode_for_participant = dict(mode)
     mode_for_participant["_host_id"] = room["host_id"]
     for participant in room["participants"].values():
-        participants.append(_public_participant(participant, mode_for_participant, viewer_id))
+        if participant.get("active", True):
+            participants.append(_public_participant(participant, mode_for_participant, viewer_id))
     leader = room["participants"].get(room["leader_id"]) if room["leader_id"] else None
     time_left = None
     if room["status"] == "live" and room["deadline"]:
@@ -181,6 +196,8 @@ def _room_state(room, viewer_id):
                 continue
             if current and player["id"] == current["id"]:
                 player_status = "current"
+            elif player["id"] in room["removed_ids"]:
+                player_status = "removed"
             elif room["status"] == "unsold_selection":
                 player_status = "not_auctioned"
             elif room["status"] == "finished":
@@ -227,6 +244,7 @@ def _room_state(room, viewer_id):
             "min_squad": mode["min_squad"],
             "max_squad": mode["max_squad"],
             "max_overseas": mode["max_overseas"],
+            "domestic_rule": mode["domestic_rule"],
         },
         "status": room["status"],
         "timer_seconds": room["timer_seconds"],
@@ -252,6 +270,10 @@ def _room_state(room, viewer_id):
         "player_index": room["player_index"],
         "host_id": room["host_id"],
         "viewer_id": viewer_id,
+        "spectator_count": sum(
+            1 for participant in room["participants"].values()
+            if participant.get("active", True) and participant.get("is_spectator", False)
+        ),
         "host_participates": room["host_participates"],
         "round": room["round"],
         "sound_event": room["sound_event"],
@@ -282,6 +304,7 @@ def _serialized_room(room):
         room["current_player"]["id"] if room["current_player"] else None
     )
     state["sold_ids"] = sorted(room["sold_ids"])
+    state["removed_ids"] = sorted(room["removed_ids"])
     participants = {}
     for participant_id, participant in room["participants"].items():
         stored_participant = dict(participant)
@@ -502,6 +525,7 @@ def _make_room(mode_id, timer_seconds, host_participates, max_bid=25.0):
         "current_bid": None,
         "leader_id": None,
         "sold_ids": set(),
+        "removed_ids": set(),
         "unsold_ids": [],
         "nominations": {},
         "unsold_round_number": 0,
@@ -525,20 +549,23 @@ def _make_room(mode_id, timer_seconds, host_participates, max_bid=25.0):
     }
 
 
-def _add_participant(room, name, team, sid, is_host=False):
+def _add_participant(room, name, team, sid, is_host=False, is_spectator=False):
     mode = MODES[room["mode_id"]]
+    is_spectator = is_spectator or team is None
     participant_id = uuid.uuid4().hex
     credential = secrets.token_urlsafe(32)
     participant = {
         "id": participant_id,
         "credential": credential,
         "name": name.strip()[:28],
-        "team_id": team["id"],
-        "team_name": team["name"],
-        "team_country": team["country"],
+        "active": True,
+        "team_id": None if is_spectator else team["id"],
+        "team_name": "Spectator" if is_spectator else team["name"],
+        "team_country": "" if is_spectator else team["country"],
         "sid": sid,
         "online": True,
-        "can_bid": not is_host or room["host_participates"],
+        "can_bid": False if is_spectator else (not is_host or room["host_participates"]),
+        "is_spectator": is_spectator,
         "purse": mode["purse"],
         "spent": 0.0,
         "squad": [],
@@ -550,7 +577,7 @@ def _add_participant(room, name, team, sid, is_host=False):
     return participant, credential
 
 
-def _get_room_action(data):
+def _get_room_action(data, allow_inactive=False):
     code = str(data.get("code", "")).strip().upper()
     room = _rooms.get(code)
     if not room:
@@ -558,6 +585,8 @@ def _get_room_action(data):
     participant = _participant(room, data.get("participant_id"), data.get("credential"))
     if not participant:
         return room, None, _ack_error("Your room session is no longer valid. Rejoin using the room code.")
+    if not participant.get("active", True) and not allow_inactive:
+        return room, None, _ack_error("You left this auction. Continue from your dashboard to rejoin.")
     return room, participant, None
 
 
@@ -740,7 +769,11 @@ def room_lookup(code):
         if not room:
             return jsonify({"error": "Room not found."}), 404
         mode = MODES[room["mode_id"]]
-        selected = {participant["team_id"] for participant in room["participants"].values()}
+        selected = {
+            participant["team_id"]
+            for participant in room["participants"].values()
+            if participant.get("active", True) and not participant.get("is_spectator", False)
+        }
         return jsonify({
             "code": room["code"],
             "mode_id": room["mode_id"],
@@ -751,7 +784,14 @@ def room_lookup(code):
             ],
             "status": room["status"],
             "max_bid": room["max_bid"],
-            "participants": len(room["participants"]),
+            "participants": sum(
+                1 for participant in room["participants"].values()
+                if participant.get("active", True) and not participant.get("is_spectator", False)
+            ),
+            "spectator_count": sum(
+                1 for participant in room["participants"].values()
+                if participant.get("active", True) and participant.get("is_spectator", False)
+            ),
         })
 
 
@@ -761,18 +801,23 @@ def create_room(data):
     data = data or {}
     mode_id = str(data.get("mode_id", ""))
     name = str(data.get("name", "")).strip()
-    team = _team(mode_id, data.get("team_id"))
     timer_seconds = data.get("timer_seconds", 5)
     try:
         max_bid = float(data.get("max_bid", 25))
     except (TypeError, ValueError):
         return _ack_error("Choose a maximum bid of ₹25 crore or ₹30 crore.")
-    host_participates = bool(data.get("host_participates", True))
+    if "join_as_spectator" in data:
+        join_as_spectator = bool(data.get("join_as_spectator", False))
+    else:
+        host_participates = bool(data.get("host_participates", True))
+        join_as_spectator = not host_participates
+    host_participates = not join_as_spectator
+    team = None if join_as_spectator else _team(mode_id, data.get("team_id"))
     if not _mode(mode_id):
         return _ack_error("Choose a valid auction format.")
     if not name or len(name) > 28:
         return _ack_error("Enter a name between 1 and 28 characters.")
-    if not team:
+    if not join_as_spectator and not team:
         return _ack_error("Choose a valid team.")
     if isinstance(timer_seconds, bool) or timer_seconds not in _ALLOWED_TIMERS:
         return _ack_error("Choose a timer of 2, 5, 8 or 10 seconds.")
@@ -782,7 +827,9 @@ def create_room(data):
         return _ack_error("The selected maximum bid is below a player’s base price.")
     with _rooms_lock:
         room = _make_room(mode_id, timer_seconds, host_participates, float(max_bid))
-        participant, credential = _add_participant(room, name, team, request.sid, True)
+        participant, credential = _add_participant(
+            room, name, team, request.sid, True, is_spectator=join_as_spectator
+        )
         _rooms[room["code"]] = room
         socket_join_room(room["code"])
         return _ack_room(room, participant, credential)
@@ -797,12 +844,15 @@ def join_existing_room(data):
     team_id = str(data.get("team_id", ""))
     participant_id = str(data.get("participant_id", ""))
     credential = str(data.get("credential", ""))
+    is_spectator = bool(data.get("is_spectator", False))
     with _rooms_lock:
         room = _rooms.get(code)
         if not room:
             return _ack_error("Room not found. Check the code and try again.")
         existing = _participant(room, participant_id, credential) if participant_id else None
         if existing:
+            if not existing.get("active", True):
+                return _ack_error("Use Continue from your dashboard and choose an available team.")
             if existing["sid"]:
                 leave_room(code, sid=existing["sid"])
             existing["sid"] = request.sid
@@ -813,13 +863,24 @@ def join_existing_room(data):
         team = _team(room["mode_id"], team_id)
         if not name or len(name) > 28:
             return _ack_error("Enter a name between 1 and 28 characters.")
-        if not team:
+        if not is_spectator and not team:
             return _ack_error("Choose a valid team.")
         if room["status"] in {"finished"}:
             return _ack_error("This auction has already ended.")
-        if len(room["participants"]) >= 10:
+        active_participants = [
+            participant for participant in room["participants"].values()
+            if participant.get("active", True)
+        ]
+        if len(active_participants) >= 10 and not is_spectator:
             return _ack_error("This room is full (10 participants maximum).")
-        if any(p["team_id"] == team_id for p in room["participants"].values()):
+        if is_spectator:
+            participant, credential = _add_participant(
+                room, name, None, request.sid, False, is_spectator=True
+            )
+            socket_join_room(room["code"])
+            _broadcast(room)
+            return _ack_room(room, participant, credential)
+        if any(p["team_id"] == team_id for p in active_participants):
             return _ack_error("That team has already been selected in this room.")
         participant, credential = _add_participant(room, name, team, request.sid)
         socket_join_room(code)
@@ -832,9 +893,36 @@ def join_existing_room(data):
 def reconnect_room(data):
     data = data or {}
     with _rooms_lock:
-        room, participant, error = _get_room_action(data)
+        room, participant, error = _get_room_action(data, allow_inactive=True)
         if error:
             return error
+        if not participant.get("active", True):
+            if room["status"] == "finished":
+                return _ack_error("This auction has already ended.")
+            team_id = str(data.get("team_id", ""))
+            if not team_id:
+                return {
+                    "ok": True,
+                    "code": room["code"],
+                    "needs_team": True,
+                    "teams": _available_teams(room),
+                    "state": _room_state(room, participant["id"]),
+                }
+            team = _team(room["mode_id"], team_id)
+            if not team:
+                return _ack_error("Choose a valid team.")
+            if any(
+                other.get("active", True) and other["team_id"] == team_id
+                for other in room["participants"].values()
+                if other["id"] != participant["id"]
+            ):
+                return _ack_error("That team has already been selected in this room.")
+            participant.update({
+                "team_id": team["id"],
+                "team_name": team["name"],
+                "team_country": team["country"],
+                "active": True,
+            })
         if participant["sid"]:
             leave_room(room["code"], sid=participant["sid"])
         participant["sid"] = request.sid
@@ -842,6 +930,69 @@ def reconnect_room(data):
         socket_join_room(room["code"])
         _broadcast(room)
         return _ack_room(room, participant, str(data.get("credential", "")))
+
+
+def _release_participant(room, participant):
+    mode = MODES[room["mode_id"]]
+    released_player_ids = [player["id"] for player in participant["squad"]]
+    for player_id in released_player_ids:
+        room["sold_ids"].discard(player_id)
+        if player_id not in room["unsold_ids"]:
+            room["unsold_ids"].append(player_id)
+
+    participant["squad"] = []
+    participant["purse"] = mode["purse"]
+    participant["spent"] = 0.0
+    participant["active"] = False
+    participant["online"] = False
+    participant["sid"] = None
+    participant["team_id"] = None
+    participant["team_name"] = ""
+    participant["team_country"] = ""
+    room["nominations"][participant["id"]] = []
+
+    if room["leader_id"] == participant["id"] and room["status"] == "live":
+        room["leader_id"] = None
+        room["current_bid"] = None
+        room["deadline"] = time.time() + room["timer_seconds"]
+        room["turn_id"] += 1
+        socketio.start_background_task(
+            _timer_worker, room["code"], room["turn_id"]
+        )
+    elif (
+        room["leader_id"] == participant["id"]
+        and room["status"] == "paused"
+        and room["paused_from"] == "live"
+    ):
+        room["leader_id"] = None
+        room["current_bid"] = None
+        room["remaining_seconds"] = room["timer_seconds"]
+        room["turn_id"] += 1
+
+    return released_player_ids
+
+
+@socketio.on("leave_room")
+@_persist_socket_event
+def leave_room_event(data):
+    data = data or {}
+    with _rooms_lock:
+        room, participant, error = _get_room_action(data)
+        if error:
+            return error
+        if not participant.get("active", True):
+            return _ack_error("You have already left this auction.")
+
+        released_player_ids = _release_participant(room, participant)
+        _record_activity(
+            room,
+            participant["name"],
+            "participant_left",
+            {"released_players": len(released_player_ids)},
+        )
+        leave_room(room["code"], sid=request.sid)
+        _broadcast(room)
+        return {"ok": True, "code": room["code"]}
 
 
 def _trade_player_snapshot(player):
@@ -982,7 +1133,7 @@ def room_action(data):
             return error
         host_only = {
             "start", "pause", "end", "start_unsold_round",
-            "start_trade", "close_trade",
+            "start_trade", "close_trade", "set_timer", "remove_team",
         }
         if action in host_only and not _is_host(room, participant):
             return _ack_error("Only the auction host can do that.")
@@ -1055,6 +1206,64 @@ def room_action(data):
             room["turn_id"] += 1
             _set_sound(room, "complete")
             _record_activity(room, participant["name"], "auction_ended")
+        elif action == "set_timer":
+            try:
+                timer_seconds = int(data.get("timer_seconds"))
+            except (TypeError, ValueError):
+                timer_seconds = None
+            if timer_seconds not in _ALLOWED_TIMERS or isinstance(
+                data.get("timer_seconds"), bool
+            ):
+                return _ack_error("Choose a timer of 2, 5, 8 or 10 seconds.")
+            if room["status"] not in {"live", "paused"} or not room["current_player"]:
+                return _ack_error("The bid timer can only be changed during an active player.")
+            if room["status"] == "paused" and room["paused_from"] != "live":
+                return _ack_error("The bid timer cannot be changed during an intermission.")
+            room["timer_seconds"] = timer_seconds
+            room["turn_id"] += 1
+            if room["status"] == "live":
+                room["deadline"] = time.time() + timer_seconds
+                socketio.start_background_task(
+                    _timer_worker, room["code"], room["turn_id"]
+                )
+            else:
+                room["remaining_seconds"] = timer_seconds
+            _record_activity(
+                room, participant["name"], "bid_timer_changed",
+                {"timer_seconds": timer_seconds},
+            )
+        elif action == "remove_team":
+            target_id = str(data.get("target_id", ""))
+            target = room["participants"].get(target_id)
+            if room["status"] == "finished":
+                return _ack_error("A team cannot be removed after the auction has ended.")
+            if not target or not target.get("active", True) or not target.get("can_bid"):
+                return _ack_error("Choose a team that is currently playing.")
+            if target["id"] == participant["id"] or target["id"] == room["host_id"]:
+                return _ack_error("The host cannot remove themselves.")
+
+            target_sid = target.get("sid")
+            target_team_id = target.get("team_id")
+            target_team_name = target.get("team_name")
+            released_player_ids = _release_participant(room, target)
+            if target_sid:
+                socketio.emit(
+                    "removed_from_room",
+                    {"code": room["code"], "participant_id": target["id"]},
+                    to=target_sid,
+                )
+                leave_room(room["code"], sid=target_sid)
+            _record_activity(
+                room,
+                participant["name"],
+                "participant_removed",
+                {
+                    "participant_id": target["id"],
+                    "team_id": target_team_id,
+                    "team_name": target_team_name,
+                    "released_players": len(released_player_ids),
+                },
+            )
         elif action == "start_unsold_round":
             if room["status"] != "unsold_selection":
                 return _ack_error("The unsold-player selection phase is not open.")
@@ -1144,13 +1353,45 @@ def place_bid(data):
         overseas = _is_overseas(mode, player, participant)
         if overseas and overseas_count >= mode["max_overseas"]:
             return _ack_error("Your team has reached its overseas-player limit.")
-        bid = (
-            player["base_price"]
-            if room["current_bid"] is None
-            else round(room["current_bid"] + _next_increment(room["current_bid"]), 2)
-        )
-        if room["current_bid"] is not None and bid > room["max_bid"]:
-            bid = room["max_bid"]
+        requested_bid = data.get("bid_amount")
+        if requested_bid is None:
+            bid = (
+                player["base_price"]
+                if room["current_bid"] is None
+                else round(room["current_bid"] + _next_increment(room["current_bid"]), 2)
+            )
+            if room["current_bid"] is not None and bid > room["max_bid"]:
+                bid = room["max_bid"]
+        else:
+            try:
+                if isinstance(requested_bid, bool):
+                    raise ValueError
+                bid = float(requested_bid)
+            except (TypeError, ValueError):
+                return _ack_error("Choose a valid direct bid amount.")
+            if not math.isfinite(bid):
+                return _ack_error(
+                    "Choose a direct bid in ₹5 crore increments, below the room maximum."
+                )
+            if bid >= room["max_bid"]:
+                return _ack_error(
+                    "Choose a direct bid in ₹5 crore increments, below the room maximum."
+                )
+            bid_cents = round(bid * 100)
+            if (
+                abs(bid * 100 - bid_cents) > 0.000001
+                or bid_cents % 500 != 0
+            ):
+                return _ack_error(
+                    "Choose a direct bid in ₹5 crore increments, below the room maximum."
+                )
+            minimum_bid = (
+                player["base_price"]
+                if room["current_bid"] is None
+                else room["current_bid"]
+            )
+            if bid <= minimum_bid:
+                return _ack_error("A direct bid must exceed the base price or current bid.")
         if bid > room["max_bid"]:
             return _ack_error("This player’s base price exceeds the room’s maximum bid.")
         if bid > participant["purse"] + 0.00001:
@@ -1188,7 +1429,7 @@ def nominate_unsold(data):
             return _ack_error("Unsold players can only be selected during the selection phase.")
         if not participant["can_bid"]:
             return _ack_error("Only a team owner can nominate unsold players.")
-        if player_id not in room["unsold_ids"]:
+        if player_id not in room["unsold_ids"] or player_id in room["removed_ids"]:
             return _ack_error("That player is not available in the unsold list.")
         nominations = room["nominations"].setdefault(participant["id"], [])
         if selected is True and player_id not in nominations:
@@ -1462,6 +1703,7 @@ def _restore_persisted_rooms():
     with _rooms_lock:
         for code, room in restored_rooms.items():
             room["sold_ids"] = set(room["sold_ids"])
+            room["removed_ids"] = set(room.get("removed_ids", []))
             mode_players = {
                 player["id"]: player
                 for player in MODES[room["mode_id"]]["players"]
@@ -1479,6 +1721,7 @@ def _restore_persisted_rooms():
                 mode_players[current_player_id] if current_player_id else None
             )
             for participant in room["participants"].values():
+                participant.setdefault("active", True)
                 participant["credential"] = participant.pop("credential_hash")
                 participant["_credential_hashed"] = True
                 participant["sid"] = None

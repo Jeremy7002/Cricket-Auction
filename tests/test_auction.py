@@ -322,6 +322,51 @@ class AuctionRoomTests(unittest.TestCase):
             self.assertEqual(state["current_set"], "Marquee")
         guest.disconnect()
 
+    def test_direct_bid_uses_five_crore_steps_and_respects_limits(self):
+        created = self.create_room()
+        guest, joined = self.join(created["code"])
+        with patch.object(server.socketio, "start_background_task"):
+            started = self.host.emit("room_action", self.action_payload(
+                created, created, action="start"
+            ), callback=True)
+            self.assertTrue(started["ok"])
+
+            invalid_step = self.host.emit("place_bid", self.action_payload(
+                created, created, bid_amount=12
+            ), callback=True)
+            self.assertFalse(invalid_step["ok"])
+            self.assertIn("₹5 crore increments", invalid_step["error"])
+
+            at_maximum = self.host.emit("place_bid", self.action_payload(
+                created, created, bid_amount=25
+            ), callback=True)
+            self.assertFalse(at_maximum["ok"])
+            self.assertIn("below the room maximum", at_maximum["error"])
+
+            with server._rooms_lock:
+                room = server._rooms[created["code"]]
+                room["participants"][created["participant_id"]]["purse"] = 4
+            over_purse = self.host.emit("place_bid", self.action_payload(
+                created, created, bid_amount=5
+            ), callback=True)
+            self.assertFalse(over_purse["ok"])
+            self.assertIn("purse is too low", over_purse["error"])
+            with server._rooms_lock:
+                server._rooms[created["code"]]["participants"][created["participant_id"]]["purse"] = 120
+
+            direct_bid = guest.emit("place_bid", self.action_payload(
+                created, joined, bid_amount=15
+            ), callback=True)
+            self.assertTrue(direct_bid["ok"])
+            self.assertEqual(direct_bid["bid"], 15)
+
+            below_current = self.host.emit("place_bid", self.action_payload(
+                created, created, bid_amount=10
+            ), callback=True)
+            self.assertFalse(below_current["ok"])
+            self.assertIn("exceed the base price or current bid", below_current["error"])
+        guest.disconnect()
+
     def test_observer_host_can_control_but_not_bid(self):
         created = self.create_room(host_participates=False)
         guest, _ = self.join(created["code"])
@@ -350,7 +395,7 @@ class AuctionRoomTests(unittest.TestCase):
             "action": "start",
         }, callback=True)
         self.assertTrue(started["ok"])
-        for action in ("next", "select_set", "set_timer", "resume"):
+        for action in ("next", "select_set", "resume"):
             result = self.host.emit("room_action", {
                 "code": created["code"],
                 "participant_id": created["participant_id"],
