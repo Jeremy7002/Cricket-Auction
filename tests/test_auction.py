@@ -51,7 +51,9 @@ class AuctionRoomTests(unittest.TestCase):
 
         saved = server.load_rooms()[created["code"]]
         self.assertEqual(saved["status"], "live")
-        self.assertIsNotNone(saved["current_player"])
+        self.assertIsInstance(saved["current_player"], str)
+        self.assertNotIn("auction_players", saved)
+        self.assertTrue(all(isinstance(player_id, str) for player_id in saved["players"]))
         self.assertEqual(saved["host_id"], created["participant_id"])
         self.assertFalse(
             saved["participants"][created["participant_id"]]["online"]
@@ -73,6 +75,11 @@ class AuctionRoomTests(unittest.TestCase):
         restored = server._rooms[created["code"]]
         self.assertEqual(restored["status"], "live")
         self.assertIsInstance(restored["sold_ids"], set)
+        self.assertIsInstance(restored["current_player"], dict)
+        self.assertEqual(
+            len(restored["auction_players"]),
+            len(server.MODES["ipl_current"]["players"]),
+        )
         participant = restored["participants"][created["participant_id"]]
         self.assertFalse(participant["online"])
         self.assertIsNone(participant["sid"])
@@ -90,6 +97,22 @@ class AuctionRoomTests(unittest.TestCase):
         }, callback=True)
         self.assertTrue(reconnected["ok"])
         self.assertEqual(reconnected["credential"], created["credential"])
+
+    def test_room_updates_are_broadcast_before_slow_database_writes(self):
+        events = []
+
+        def capture_emit(event, *args, **kwargs):
+            events.append(event)
+
+        def capture_save(room_states):
+            events.append("database_write")
+
+        with patch.object(server.socketio, "emit", side_effect=capture_emit):
+            with patch("server.save_rooms", side_effect=capture_save):
+                result = self.create_room()
+
+        self.assertTrue(result["ok"])
+        self.assertLess(events.index("room_state"), events.index("database_write"))
 
     def test_room_creation_rolls_back_if_database_write_fails(self):
         with self.assertLogs("server", level="ERROR"):

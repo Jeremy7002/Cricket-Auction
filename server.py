@@ -271,18 +271,27 @@ def _emit_room_state(room):
 
 
 def _serialized_room(room):
-    state = copy.deepcopy(room)
-    state["sold_ids"] = sorted(state["sold_ids"])
-    for participant in state["participants"].values():
-        credential = participant.pop("credential")
-        if participant.pop("_credential_hashed", False):
-            participant["credential_hash"] = credential
+    state = dict(room)
+    state.pop("auction_players", None)
+    state["players"] = [player["id"] for player in room["players"]]
+    state["current_player"] = (
+        room["current_player"]["id"] if room["current_player"] else None
+    )
+    state["sold_ids"] = sorted(room["sold_ids"])
+    participants = {}
+    for participant_id, participant in room["participants"].items():
+        stored_participant = dict(participant)
+        credential = stored_participant.pop("credential")
+        if stored_participant.pop("_credential_hashed", False):
+            stored_participant["credential_hash"] = credential
         else:
-            participant["credential_hash"] = hashlib.sha256(
+            stored_participant["credential_hash"] = hashlib.sha256(
                 credential.encode("utf-8")
             ).hexdigest()
-        participant["sid"] = None
-        participant["online"] = False
+        stored_participant["sid"] = None
+        stored_participant["online"] = False
+        participants[participant_id] = stored_participant
+    state["participants"] = participants
     return state
 
 
@@ -292,6 +301,8 @@ def _persist_rooms(codes):
         for code in sorted(set(codes))
         if code in _rooms
     ]
+    for _, room in room_states:
+        _emit_room_state(room)
     try:
         save_rooms([
             (code, _serialized_room(room))
@@ -321,8 +332,6 @@ def _persist_rooms(codes):
 
     for code, room in room_states:
         _durable_rooms[code] = copy.deepcopy(room)
-    for _, room in room_states:
-        _emit_room_state(room)
     return True, set()
 
 
@@ -1382,6 +1391,16 @@ def _restore_persisted_rooms():
     with _rooms_lock:
         for code, room in restored_rooms.items():
             room["sold_ids"] = set(room["sold_ids"])
+            mode_players = {
+                player["id"]: player
+                for player in MODES[room["mode_id"]]["players"]
+            }
+            room["players"] = [mode_players[player_id] for player_id in room["players"]]
+            room["auction_players"] = MODES[room["mode_id"]]["players"]
+            current_player_id = room["current_player"]
+            room["current_player"] = (
+                mode_players[current_player_id] if current_player_id else None
+            )
             for participant in room["participants"].values():
                 participant["credential"] = participant.pop("credential_hash")
                 participant["_credential_hashed"] = True
