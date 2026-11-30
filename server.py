@@ -1395,9 +1395,15 @@ def _restore_persisted_rooms():
                 player["id"]: player
                 for player in MODES[room["mode_id"]]["players"]
             }
-            room["players"] = [mode_players[player_id] for player_id in room["players"]]
+            player_ids = [
+                player["id"] if isinstance(player, dict) else player
+                for player in room["players"]
+            ]
+            room["players"] = [mode_players[player_id] for player_id in player_ids]
             room["auction_players"] = MODES[room["mode_id"]]["players"]
             current_player_id = room["current_player"]
+            if isinstance(current_player_id, dict):
+                current_player_id = current_player_id["id"]
             room["current_player"] = (
                 mode_players[current_player_id] if current_player_id else None
             )

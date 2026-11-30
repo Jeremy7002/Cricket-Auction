@@ -114,6 +114,49 @@ class AuctionRoomTests(unittest.TestCase):
         self.assertTrue(result["ok"])
         self.assertLess(events.index("room_state"), events.index("database_write"))
 
+    def test_room_restore_accepts_legacy_player_object_snapshots(self):
+        created = self.create_room()
+        with patch.object(server.socketio, "start_background_task"):
+            started = self.host.emit("room_action", {
+                "code": created["code"],
+                "participant_id": created["participant_id"],
+                "credential": created["credential"],
+                "action": "start",
+            }, callback=True)
+        self.assertTrue(started["ok"])
+
+        with server._rooms_lock:
+            room = server._rooms[created["code"]]
+            legacy_state = server._serialized_room(room)
+            mode_players = {
+                player["id"]: player
+                for player in server.MODES[room["mode_id"]]["players"]
+            }
+            legacy_state["players"] = [
+                dict(mode_players[player_id])
+                for player_id in legacy_state["players"]
+            ]
+            legacy_state["auction_players"] = [
+                dict(player) for player in server.MODES[room["mode_id"]]["players"]
+            ]
+            legacy_state["current_player"] = dict(room["current_player"])
+            server._rooms.clear()
+            server._durable_rooms.clear()
+
+        with patch("server.load_rooms", return_value={created["code"]: legacy_state}):
+            with patch.object(server.socketio, "start_background_task"):
+                server._restore_persisted_rooms()
+
+        restored = server._rooms[created["code"]]
+        self.assertEqual(
+            restored["players"][0]["id"],
+            legacy_state["players"][0]["id"],
+        )
+        self.assertEqual(
+            restored["current_player"]["id"],
+            legacy_state["current_player"]["id"],
+        )
+
     def test_room_creation_rolls_back_if_database_write_fails(self):
         with self.assertLogs("server", level="ERROR"):
             with patch(
