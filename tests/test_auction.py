@@ -624,24 +624,34 @@ class AuctionRoomTests(unittest.TestCase):
             self.assertEqual(at_threshold["bid"], 1.25)
         guest.disconnect()
 
-    def test_each_room_keeps_marquee_first_and_shuffles_other_sets(self):
+    def test_all_formats_shuffle_players_within_their_sets(self):
         class ReverseShuffle:
             def shuffle(self, items):
                 items.reverse()
 
-        canonical = server.MODES["ipl_current"]["set_order"]
         with patch.object(server.random, "SystemRandom", return_value=ReverseShuffle()):
-            room = server._make_room("ipl_current", 5, True)
-        self.assertEqual(room["set_order"][0], "Marquee")
-        self.assertEqual(room["set_order"][1:], list(reversed(canonical[1:])))
-        expected_player_order = []
-        for auction_set in room["set_order"]:
-            players_in_set = [
-                player for player in server.MODES["ipl_current"]["players"]
-                if player["auction_set"] == auction_set
-            ]
-            expected_player_order.extend(reversed(players_in_set))
-        self.assertEqual(room["players"], expected_player_order)
+            for mode_id, mode in server.MODES.items():
+                with self.subTest(mode=mode_id):
+                    room = server._make_room(mode_id, 5, True)
+                    self.assertEqual(room["set_order"][0], "Marquee")
+                    self.assertEqual(
+                        room["set_order"][1:],
+                        list(reversed(mode["set_order"][1:])),
+                    )
+
+                    expected_player_order = []
+                    for auction_set in room["set_order"]:
+                        players_in_set = [
+                            player for player in mode["players"]
+                            if player["auction_set"] == auction_set
+                        ]
+                        expected_player_order.extend(reversed(players_in_set))
+
+                    self.assertEqual(room["players"], expected_player_order)
+                    self.assertEqual(
+                        len({player["id"] for player in room["players"]}),
+                        len(mode["players"]),
+                    )
 
     def test_selected_max_bid_caps_final_raise_and_sells_player(self):
         created = self.create_room(max_bid=30)
