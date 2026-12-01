@@ -37,11 +37,14 @@ class AuctionRoomTests(unittest.TestCase):
             server._persistence_error_rooms.clear()
             server._persistence_worker_running = False
 
-    def create_room(self, host_participates=True, max_bid=25):
+    def create_room(
+        self, host_participates=True, max_bid=25, mode_id="ipl_current", team_id=None
+    ):
+        team_id = team_id or ("CSK" if mode_id.startswith("ipl") else "IND")
         return self.host.emit("create_room", {
-            "mode_id": "ipl_current",
+            "mode_id": mode_id,
             "name": "Host",
-            "team_id": "CSK",
+            "team_id": team_id,
             "timer_seconds": 10,
             "max_bid": max_bid,
             "host_participates": host_participates,
@@ -236,7 +239,6 @@ class AuctionRoomTests(unittest.TestCase):
             guest["spent"] = 18.0
             room["status"] = "finished"
             room["trade_status"] = "open"
-            room["trade_deadline"] = time.time() + 300
             return host["squad"], guest["squad"]
 
     def action_payload(self, created, participant, **values):
@@ -720,10 +722,15 @@ class AuctionRoomTests(unittest.TestCase):
                 self.assertEqual(room["status"], "finished")
         guest.disconnect()
 
-    def test_trade_proposal_acceptance_updates_both_squads_and_purses(self):
+    def test_trade_proposal_acceptance_updates_squads_without_changing_purse(self):
         created = self.create_room()
         guest, joined = self.join(created["code"])
         host_squad, guest_squad = self.prepare_trade(created, joined)
+        with server._rooms_lock:
+            host = server._rooms[created["code"]]["participants"][created["participant_id"]]
+            target = server._rooms[created["code"]]["participants"][joined["participant_id"]]
+            host["purse"], host["spent"] = 83.25, 42.5
+            target["purse"], target["spent"] = 61.75, 58.25
         host_offer = host_squad[0]["id"]
         guest_offer = guest_squad[0]["id"]
         proposal = self.host.emit("propose_trade", self.action_payload(
@@ -756,8 +763,10 @@ class AuctionRoomTests(unittest.TestCase):
             self.assertNotIn(guest_offer, {player["id"] for player in target["squad"]})
             self.assertEqual(len(requester["squad"]), len(requester_squad_before))
             self.assertEqual(len(target["squad"]), len(target_squad_before))
-            self.assertEqual(requester["purse"], 102)
-            self.assertEqual(target["purse"], 102)
+            self.assertEqual(requester["purse"], 83.25)
+            self.assertEqual(target["purse"], 61.75)
+            self.assertEqual(requester["spent"], 42.5)
+            self.assertEqual(target["spent"], 58.25)
             self.assertEqual(len(room["trade_history"]), 1)
             self.assertEqual(room["trade_history"][0]["result"], "accepted")
         guest.disconnect()
@@ -803,38 +812,35 @@ class AuctionRoomTests(unittest.TestCase):
             self.assertEqual(room["trade_proposals"], [])
         guest.disconnect()
 
-    def test_financial_trade_requires_host_approval_and_never_shows_negative_purse(self):
+    def test_one_way_player_gift_is_accepted_without_purse_changes(self):
         created = self.create_room()
         guest, joined = self.join(created["code"])
         host_squad, guest_squad = self.prepare_trade(created, joined)
-        host_squad[0]["price"] = 0.1
-        for player in host_squad[1:]:
-            player["price"] = 7.0235
-        guest_squad[0]["price"] = 3.0
-        for player in guest_squad[1:]:
-            player["price"] = 0.5
+        extra_player = server.MODES["ipl_current"]["players"][36]
+        host_squad.append({
+            "id": extra_player["id"],
+            "name": extra_player["name"],
+            "country": "India",
+            "flag": extra_player["flag"],
+            "role": extra_player["role"],
+            "price": 1.0,
+            "overseas": False,
+        })
         proposal = self.host.emit("propose_trade", self.action_payload(
             created,
             created,
             target_id=joined["participant_id"],
             offered_ids=[host_squad[0]["id"]],
-            requested_ids=[guest_squad[0]["id"]],
+            requested_ids=[],
         ), callback=True)
         self.assertTrue(proposal["ok"])
-        self.assertEqual(proposal["status"], "host_review")
+        self.assertEqual(proposal["status"], "pending_response")
         with server._rooms_lock:
             room = server._rooms[created["code"]]
             self.assertEqual(
-                server._room_state(room, joined["participant_id"])["trade_proposals"],
-                [],
+                len(server._room_state(room, joined["participant_id"])["trade_proposals"]),
+                1,
             )
-        approved = self.host.emit("host_trade_decision", self.action_payload(
-            created,
-            created,
-            proposal_id=proposal["proposal_id"],
-            decision="approve",
-        ), callback=True)
-        self.assertTrue(approved["ok"])
         accepted = guest.emit("respond_trade", self.action_payload(
             created, joined, proposal_id=proposal["proposal_id"], decision="accept"
         ), callback=True)
@@ -843,10 +849,284 @@ class AuctionRoomTests(unittest.TestCase):
             room = server._rooms[created["code"]]
             requester = room["participants"][created["participant_id"]]
             target = room["participants"][joined["participant_id"]]
-            self.assertEqual(requester["purse"], 0)
-            self.assertGreaterEqual(target["purse"], 0)
-            self.assertTrue(room["trade_proposals"][0]["host_approved"])
+            self.assertNotIn(host_squad[0]["id"], {player["id"] for player in requester["squad"]})
+            self.assertIn(host_squad[0]["id"], {player["id"] for player in target["squad"]})
+            self.assertEqual(requester["purse"], 102)
+            self.assertEqual(target["purse"], 102)
+            self.assertEqual(requester["spent"], 18)
+            self.assertEqual(target["spent"], 18)
         guest.disconnect()
+
+    def test_trade_accepts_unequal_three_for_one_player_ratio(self):
+        created = self.create_room()
+        guest, joined = self.join(created["code"])
+        host_squad, guest_squad = self.prepare_trade(created, joined)
+        for extra_player in server.MODES["ipl_current"]["players"][36:38]:
+            host_squad.append({
+                "id": extra_player["id"],
+                "name": extra_player["name"],
+                "country": "India",
+                "flag": extra_player["flag"],
+                "role": extra_player["role"],
+                "price": 1.0,
+                "overseas": False,
+            })
+        proposal = self.host.emit("propose_trade", self.action_payload(
+            created,
+            created,
+            target_id=joined["participant_id"],
+            offered_ids=[player["id"] for player in host_squad[:3]],
+            requested_ids=[guest_squad[0]["id"]],
+        ), callback=True)
+        self.assertTrue(proposal["ok"])
+        accepted = guest.emit("respond_trade", self.action_payload(
+            created, joined, proposal_id=proposal["proposal_id"], decision="accept"
+        ), callback=True)
+        self.assertTrue(accepted["ok"])
+        with server._rooms_lock:
+            room = server._rooms[created["code"]]
+            requester = room["participants"][created["participant_id"]]
+            target = room["participants"][joined["participant_id"]]
+            self.assertEqual(len(requester["squad"]), 18)
+            self.assertEqual(len(target["squad"]), 20)
+        guest.disconnect()
+
+    def test_trade_requires_at_least_one_player(self):
+        created = self.create_room()
+        guest, joined = self.join(created["code"])
+        self.prepare_trade(created, joined)
+        response = self.host.emit("propose_trade", self.action_payload(
+            created,
+            created,
+            target_id=joined["participant_id"],
+            offered_ids=[],
+            requested_ids=[],
+        ), callback=True)
+        self.assertFalse(response["ok"])
+        self.assertIn("at least one player", response["error"])
+        guest.disconnect()
+
+    def test_rejected_trade_is_not_added_to_room_trade_history(self):
+        created = self.create_room()
+        guest, joined = self.join(created["code"])
+        host_squad, guest_squad = self.prepare_trade(created, joined)
+        proposal = self.host.emit("propose_trade", self.action_payload(
+            created,
+            created,
+            target_id=joined["participant_id"],
+            offered_ids=[host_squad[0]["id"]],
+            requested_ids=[guest_squad[0]["id"]],
+        ), callback=True)
+        self.assertTrue(proposal["ok"])
+        rejected = guest.emit("respond_trade", self.action_payload(
+            created,
+            joined,
+            proposal_id=proposal["proposal_id"],
+            decision="reject",
+        ), callback=True)
+        self.assertTrue(rejected["ok"])
+        with server._rooms_lock:
+            room = server._rooms[created["code"]]
+            self.assertEqual(room["trade_proposals"][0]["status"], "rejected")
+            self.assertEqual(room["trade_history"], [])
+        guest.disconnect()
+
+    def test_host_manually_controls_trade_window_without_duration(self):
+        created = self.create_room()
+        with server._rooms_lock:
+            room = server._rooms[created["code"]]
+            room["status"] = "finished"
+            room["trade_status"] = "waiting"
+
+        payload = self.action_payload(created, created)
+        started = self.host.emit("room_action", {
+            **payload,
+            "action": "start_trade",
+        }, callback=True)
+        self.assertTrue(started["ok"])
+        with server._rooms_lock:
+            room = server._rooms[created["code"]]
+            self.assertEqual(room["trade_status"], "open")
+            self.assertNotIn("trade_deadline", room)
+
+        closed = self.host.emit("room_action", {
+            **payload,
+            "action": "close_trade",
+        }, callback=True)
+        self.assertTrue(closed["ok"])
+        with server._rooms_lock:
+            self.assertEqual(server._rooms[created["code"]]["trade_status"], "closed")
+
+    def test_host_can_skip_trade_phase_and_submit_locked_lineup(self):
+        created = self.create_room()
+        with server._rooms_lock:
+            room = server._rooms[created["code"]]
+            participant = room["participants"][created["participant_id"]]
+            players = server.MODES[room["mode_id"]]["players"][:12]
+            participant["squad"] = [
+                {
+                    "id": player["id"],
+                    "name": player["name"],
+                    "country": "India",
+                    "flag": player["flag"],
+                    "role": player["role"],
+                    "price": 1.0,
+                    "overseas": False,
+                }
+                for player in players
+            ]
+            room["status"] = "finished"
+            room["trade_status"] = "waiting"
+
+        payload = self.action_payload(created, created)
+        before_close = self.host.emit("save_lineup", {
+            **payload,
+            "xi_ids": [player["id"] for player in participant["squad"][:11]],
+            "impact_player_id": participant["squad"][11]["id"],
+            "submit": True,
+        }, callback=True)
+        self.assertFalse(before_close["ok"])
+        self.assertIn("trade phase", before_close["error"])
+
+        skipped = self.host.emit("room_action", {
+            **payload,
+            "action": "skip_trade",
+        }, callback=True)
+        self.assertTrue(skipped["ok"])
+        short_lineup = self.host.emit("save_lineup", {
+            **payload,
+            "xi_ids": [player["id"] for player in participant["squad"][:10]],
+            "impact_player_id": participant["squad"][11]["id"],
+            "submit": True,
+        }, callback=True)
+        self.assertFalse(short_lineup["ok"])
+        self.assertIn("exactly 11", short_lineup["error"])
+        duplicate_impact = self.host.emit("save_lineup", {
+            **payload,
+            "xi_ids": [player["id"] for player in participant["squad"][:11]],
+            "impact_player_id": participant["squad"][0]["id"],
+            "submit": True,
+        }, callback=True)
+        self.assertFalse(duplicate_impact["ok"])
+        self.assertIn("different", duplicate_impact["error"])
+        submitted = self.host.emit("save_lineup", {
+            **payload,
+            "xi_ids": [player["id"] for player in participant["squad"][:11]],
+            "impact_player_id": participant["squad"][11]["id"],
+            "submit": True,
+        }, callback=True)
+        self.assertTrue(submitted["ok"])
+        with server._rooms_lock:
+            room = server._rooms[created["code"]]
+            lineup = room["participants"][created["participant_id"]]["lineup"]
+            self.assertTrue(lineup["submitted"])
+            self.assertEqual(len(lineup["xi_ids"]), 11)
+            self.assertNotIn(lineup["impact_player_id"], lineup["xi_ids"])
+            self.assertEqual(
+                server._room_state(room, created["participant_id"])["participants"][0]["lineup"],
+                lineup,
+            )
+            other_state = server._room_state(room, "not-the-viewer")
+            self.assertIsNone(other_state["participants"][0]["lineup"])
+
+        locked = self.host.emit("save_lineup", {
+            **payload,
+            "xi_ids": [player["id"] for player in participant["squad"][:11]],
+            "impact_player_id": participant["squad"][11]["id"],
+            "submit": False,
+        }, callback=True)
+        self.assertFalse(locked["ok"])
+        self.assertIn("locked", locked["error"])
+
+    def test_ipl_lineup_enforces_five_overseas_only_in_xi(self):
+        created = self.create_room()
+        with server._rooms_lock:
+            room = server._rooms[created["code"]]
+            participant = room["participants"][created["participant_id"]]
+            players = server.MODES[room["mode_id"]]["players"][:12]
+            participant["squad"] = [
+                {
+                    "id": player["id"],
+                    "name": player["name"],
+                    "country": "Australia" if index < 6 else "India",
+                    "flag": player["flag"],
+                    "role": player["role"],
+                    "price": 1.0,
+                    "overseas": index < 6,
+                }
+                for index, player in enumerate(players)
+            ]
+            room["status"] = "finished"
+            room["trade_status"] = "closed"
+        xi_ids = [player["id"] for player in participant["squad"][:11]]
+        impact_id = participant["squad"][11]["id"]
+        rejected = self.host.emit("save_lineup", self.action_payload(
+            created,
+            created,
+            xi_ids=xi_ids,
+            impact_player_id=impact_id,
+            submit=True,
+        ), callback=True)
+        self.assertFalse(rejected["ok"])
+        self.assertIn("five overseas", rejected["error"])
+
+        with server._rooms_lock:
+            participant["squad"][5]["overseas"] = False
+            participant["squad"][11]["country"] = "Australia"
+            participant["squad"][11]["overseas"] = True
+        accepted = self.host.emit("save_lineup", self.action_payload(
+            created,
+            created,
+            xi_ids=xi_ids,
+            impact_player_id=impact_id,
+            submit=True,
+        ), callback=True)
+        self.assertTrue(accepted["ok"])
+
+    def test_international_lineup_has_no_overseas_limit(self):
+        for mode_id in ("odi", "test"):
+            created = self.create_room(mode_id=mode_id)
+            with server._rooms_lock:
+                room = server._rooms[created["code"]]
+                participant = room["participants"][created["participant_id"]]
+                players = server.MODES[room["mode_id"]]["players"][:12]
+                participant["squad"] = [
+                    {
+                        "id": player["id"],
+                        "name": player["name"],
+                        "country": "Australia",
+                        "flag": player["flag"],
+                        "role": player["role"],
+                        "price": 1.0,
+                        "overseas": True,
+                    }
+                    for player in players
+                ]
+                room["status"] = "finished"
+                room["trade_status"] = "closed"
+            xi_ids = [player["id"] for player in participant["squad"][:11]]
+            with_impact = self.host.emit("save_lineup", self.action_payload(
+                created,
+                created,
+                xi_ids=xi_ids,
+                impact_player_id=participant["squad"][11]["id"],
+                submit=True,
+            ), callback=True)
+            self.assertFalse(with_impact["ok"])
+            self.assertIn("not used", with_impact["error"])
+            accepted = self.host.emit("save_lineup", self.action_payload(
+                created,
+                created,
+                xi_ids=xi_ids,
+                impact_player_id=None,
+                submit=True,
+            ), callback=True)
+            self.assertTrue(accepted["ok"])
+            with server._rooms_lock:
+                lineup = server._rooms[created["code"]]["participants"][
+                    created["participant_id"]
+                ]["lineup"]
+                self.assertIsNone(lineup["impact_player_id"])
 
     def test_trade_expiry_locks_pending_proposals(self):
         created = self.create_room()
@@ -870,7 +1150,7 @@ class AuctionRoomTests(unittest.TestCase):
         with server._rooms_lock:
             room = server._rooms[created["code"]]
             self.assertEqual(room["trade_proposals"][0]["status"], "expired")
-            self.assertEqual(room["trade_history"][0]["result"], "expired")
+            self.assertEqual(room["trade_history"], [])
         guest.disconnect()
 
     def test_late_bid_is_rejected_by_server(self):
@@ -918,6 +1198,29 @@ class AuctionRoomTests(unittest.TestCase):
             {player["id"] for player in server.MODES["ipl_current"]["players"]},
             {player["id"] for player in server.MODES["ipl_legends"]["players"]},
         )
+
+    def test_player_catalogs_are_available_without_joining_a_room(self):
+        expected_counts = {
+            "ipl_current": 250,
+            "ipl_legends": 249,
+            "odi": 250,
+            "test": 250,
+        }
+        for mode_id, expected_count in expected_counts.items():
+            with self.subTest(mode_id=mode_id):
+                response = self.flask_client.get(f"/api/catalog/{mode_id}")
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.json["mode_id"], mode_id)
+                self.assertEqual(response.json["player_count"], expected_count)
+                self.assertEqual(len(response.json["players"]), expected_count)
+                self.assertTrue(all(
+                    {"id", "name", "country", "flag", "role", "base_price", "auction_set"}
+                    <= player.keys()
+                    for player in response.json["players"]
+                ))
+
+        invalid = self.flask_client.get("/api/catalog/not-a-category")
+        self.assertEqual(invalid.status_code, 404)
 
 
 if __name__ == "__main__":

@@ -34,7 +34,7 @@
         radial-gradient(ellipse at 82% -10%, rgba(116, 144, 68, .14), transparent 36rem),
         radial-gradient(ellipse at 0% 40%, rgba(243, 142, 84, .06), transparent 31rem),
         var(--bg);
-      font: 14px/1.5 "DM Sans", sans-serif;
+      font: 16px/1.5 "DM Sans", sans-serif;
       min-height: 100vh;
     }
     button, input, select { font: inherit; }
@@ -51,19 +51,20 @@
       box-shadow: 0 0 28px rgba(215, 242, 106, .14);
     }
     .brand-name { font: 800 17px/1 "Manrope", sans-serif; letter-spacing: -.7px; }
-    .brand-sub { display: block; color: var(--muted); font-size: 10px; letter-spacing: 1.4px; margin-top: 5px; text-transform: uppercase; }
+    .brand-sub { display: block; color: var(--muted); font-size: 12px; letter-spacing: 1.4px; margin-top: 5px; text-transform: uppercase; }
     .nav { display: flex; align-items: center; gap: 28px; color: var(--muted); }
     .nav span { cursor: default; }
     .nav .status { color: var(--text); display: flex; align-items: center; gap: 8px; }
     .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); }
-    .top-action { border: 1px solid var(--line); background: transparent; padding: 9px 14px; border-radius: 9px; font-size: 12px; }
+    .top-action { border: 1px solid var(--line); background: transparent; padding: 9px 14px; border-radius: 9px; font-size: 14px; }
     .top-action:hover { border-color: rgba(215, 242, 106, .45); color: var(--lime); }
+    .nav-browse { white-space: nowrap; }
 
     .hero {
       display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(310px, .75fr);
       align-items: center; gap: 64px; padding: 76px 0 69px;
     }
-    .eyebrow { color: var(--lime); font-size: 11px; font-weight: 700; letter-spacing: 2.2px; text-transform: uppercase; }
+    .eyebrow { color: var(--lime); font-size: 13px; font-weight: 700; letter-spacing: 2.2px; text-transform: uppercase; }
     .hero h1 {
       font: 800 clamp(44px, 6vw, 78px)/1.02 "Manrope", sans-serif;
       letter-spacing: -5px; margin: 20px 0 20px; max-width: 700px;
@@ -81,12 +82,12 @@
     .btn-primary:hover { background: #e4fa8d; }
     .btn-secondary { background: rgba(255,255,255,.025); border-color: var(--line); }
     .btn-secondary:hover { border-color: rgba(255,255,255,.28); }
-    .btn-small { font-size: 12px; padding: 9px 12px; border-radius: 8px; }
-    .hero-note { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 11px; margin-top: 23px; }
+    .btn-small { font-size: 14px; padding: 9px 12px; border-radius: 8px; }
+    .hero-note { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; margin-top: 23px; }
     .avatar-stack { display: flex; }
     .avatar-stack span {
       display: grid; place-items: center; width: 25px; height: 25px; margin-right: -6px;
-      border: 2px solid var(--bg); border-radius: 50%; background: #3a4934; color: var(--lime); font-size: 9px;
+      border: 2px solid var(--bg); border-radius: 50%; background: #3a4934; color: var(--lime); font-size: 12px;
     }
     .hero-visual {
       min-height: 330px; position: relative; overflow: hidden; border: 1px solid rgba(215,242,106,.16);
@@ -105,7 +106,7 @@
       box-shadow: 0 0 60px rgba(243,142,84,.27), inset -10px -14px 18px rgba(50,14,10,.23);
     }
     .visual-ball:after { content: ""; position: absolute; inset: 8px 47px; border-left: 2px dashed rgba(255,245,225,.7); border-radius: 50%; transform: rotate(38deg); }
-    .visual-kicker { position: absolute; left: 25px; top: 27px; color: var(--lime); font-size: 10px; font-weight: 700; letter-spacing: 1.8px; text-transform: uppercase; }
+    .visual-kicker { position: absolute; left: 25px; top: 27px; color: var(--lime); font-size: 12px; font-weight: 700; letter-spacing: 1.8px; text-transform: uppercase; }
     .visual-auction { position: absolute; left: 25px; bottom: 24px; }
     .visual-auction strong { display: block; font: 700 20px "Manrope", sans-serif; }
     .visual-auction small { display: block; color: var(--muted); margin-top: 5px; }
@@ -113,21 +114,21 @@
       position: absolute; right: 22px; bottom: 24px; padding: 10px 12px; border: 1px solid var(--line);
       border-radius: 10px; background: rgba(18,22,17,.75); backdrop-filter: blur(8px);
     }
-    .visual-price small { display: block; color: var(--muted); font-size: 9px; text-transform: uppercase; letter-spacing: 1px; }
+    .visual-price small { display: block; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
     .visual-price b { color: var(--lime); font: 700 19px "Manrope", sans-serif; }
 
     .section-head { display: flex; justify-content: space-between; align-items: end; gap: 20px; margin-bottom: 21px; }
     .section-head h2 { font: 700 25px "Manrope", sans-serif; letter-spacing: -.8px; margin: 7px 0 0; }
-    .section-head p { color: var(--muted); margin: 0; font-size: 12px; }
+    .section-head p { color: var(--muted); margin: 0; font-size: 14px; }
     .continue-section { padding: 0 0 34px; }
     .continue-head { align-items: center; }
     .continue-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
     .continue-card { padding: 15px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
-    .continue-card strong { display: block; font: 700 13px "Manrope", sans-serif; }
-    .continue-card small { display: block; margin-top: 4px; color: var(--muted); font-size: 10px; }
+    .continue-card strong { display: block; font: 700 15px "Manrope", sans-serif; }
+    .continue-card small { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; }
     .continue-card-actions { display: flex; gap: 7px; margin-top: 12px; }
     .continue-card-actions .btn { flex: 1; }
-    .continue-empty, .continue-hidden-note { color: var(--muted); font-size: 11px; }
+    .continue-empty, .continue-hidden-note { color: var(--muted); font-size: 13px; }
     .mode-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
     .mode-card {
       position: relative; min-height: 225px; padding: 21px; border-radius: 15px; border: 1px solid var(--line);
@@ -138,36 +139,87 @@
     .mode-card:after { content: ""; position: absolute; width: 125px; height: 125px; right: -36px; top: -42px; border: 1px solid rgba(215,242,106,.11); border-radius: 50%; box-shadow: 0 0 0 16px rgba(215,242,106,.025), 0 0 0 32px rgba(215,242,106,.02); }
     .mode-icon { display: grid; place-items: center; width: 39px; height: 39px; background: rgba(215,242,106,.1); border-radius: 11px; color: var(--lime); }
     .mode-card h3 { font: 700 16px "Manrope", sans-serif; margin: 22px 0 7px; }
-    .mode-card p { color: var(--muted); font-size: 12px; line-height: 1.6; margin: 0; max-width: 220px; }
-    .mode-meta { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 17px; color: var(--muted); font-size: 10px; }
+    .mode-card p { color: var(--muted); font-size: 14px; line-height: 1.6; margin: 0; max-width: 220px; }
+    .mode-meta { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 17px; color: var(--muted); font-size: 12px; }
     .mode-meta b { color: var(--lime); font-weight: 600; }
     .card-arrow { color: var(--lime); }
+    .player-library-modal {
+      width: min(940px, 100%); height: min(820px, 94vh); max-height: 94vh;
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .player-library-modal .modal-head { flex: 0 0 auto; }
+    .player-library-controls { flex: 0 0 auto; padding: 14px 20px; border-bottom: 1px solid var(--line); }
+    .player-category-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .player-category-button {
+      min-width: 0; padding: 9px 7px; border: 1px solid var(--line); border-radius: 8px;
+      background: rgba(255,255,255,.025); color: var(--muted); font-size: 14px; font-weight: 700;
+    }
+    .player-category-button.active { border-color: rgba(215,242,106,.5); color: var(--lime); background: rgba(215,242,106,.07); }
+    .player-browser-filters { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 10px; margin-top: 12px; }
+    .player-browser-filter { min-width: 0; }
+    .player-browser-filter span { display: block; margin-bottom: 5px; color: var(--muted); font-size: 13px; }
+    .player-browser-filter input, .player-browser-filter select {
+      width: 100%; min-width: 0; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px;
+      outline: none; color: var(--text); background: #11150f; font-size: 15px;
+    }
+    .player-browser-filter input:focus, .player-browser-filter select:focus { border-color: rgba(215,242,106,.55); }
+    .player-browser-status { margin: 11px 0 0; color: var(--muted); font-size: 14px; }
+    .player-browser-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 20px 16px; }
+    .player-browser-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    .player-browser-table thead { position: sticky; top: 0; z-index: 1; background: #191e17; }
+    .player-browser-table th { padding: 10px 8px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .8px; text-align: left; text-transform: uppercase; }
+    .player-browser-table th:first-child, .player-browser-table td:first-child { width: auto; }
+    .player-browser-table th:nth-child(2), .player-browser-table td:nth-child(2) { width: 88px; }
+    .player-browser-table th:nth-child(3), .player-browser-table td:nth-child(3) { width: 75px; }
+    .player-browser-table td { padding: 8px; border-bottom: 1px solid rgba(255,255,255,.055); color: #dfe4d5; font-size: 15px; }
+    .player-browser-table td:first-child { overflow: hidden; color: var(--text); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+    .player-browser-table td:nth-child(n+2) { color: var(--muted); font-size: 13px; }
+    .player-browser-empty { padding: 30px 12px !important; color: var(--muted) !important; text-align: center; }
     .how-section { padding: 76px 0 80px; }
     .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-top: 23px; }
     .step { padding: 20px; border-top: 1px solid var(--line); }
-    .step-num { color: var(--orange); font: 700 12px "Manrope", sans-serif; letter-spacing: 1px; }
-    .step h3 { font: 700 15px "Manrope", sans-serif; margin: 11px 0 7px; }
-    .step p { color: var(--muted); font-size: 12px; line-height: 1.7; margin: 0; max-width: 310px; }
-    .footer { border-top: 1px solid var(--line); padding: 22px 0 30px; color: var(--muted); display: flex; justify-content: space-between; font-size: 10px; }
+    .step-num { color: var(--orange); font: 700 14px "Manrope", sans-serif; letter-spacing: 1px; }
+    .step h3 { font: 700 17px "Manrope", sans-serif; margin: 11px 0 7px; }
+    .step p { color: var(--muted); font-size: 14px; line-height: 1.7; margin: 0; max-width: 310px; }
+    .footer { border-top: 1px solid var(--line); padding: 22px 0 30px; color: var(--muted); display: flex; justify-content: space-between; font-size: 12px; }
     .footer strong { color: var(--text); font-weight: 600; }
 
     .room-view { padding: 24px 0 50px; }
     .room-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 17px; }
     .room-title { display: flex; align-items: center; gap: 12px; }
-    .back-btn { width: 36px; height: 36px; border: 1px solid var(--line); background: transparent; border-radius: 9px; }
-    .back-btn:hover { border-color: var(--lime); color: var(--lime); }
-    .room-title h1 { font: 700 18px "Manrope", sans-serif; margin: 0; }
-    .room-title small { color: var(--muted); display: block; font-size: 11px; margin-top: 3px; }
+    .leave-room-btn { color: var(--red); border-color: rgba(242,120,108,.35); white-space: nowrap; }
+    .leave-room-btn:hover { border-color: var(--red); background: rgba(242,120,108,.08); }
+    .room-title h1 { font: 700 20px "Manrope", sans-serif; margin: 0; }
+    .room-title small { color: var(--muted); display: block; font-size: 14px; margin-top: 3px; }
     .room-tools { display: flex; gap: 8px; }
-    .room-code { border: 1px solid var(--line); border-radius: 9px; padding: 8px 11px; color: var(--muted); font-size: 11px; }
-    .room-code b { color: var(--lime); font: 700 13px "Manrope", sans-serif; letter-spacing: 1px; margin-left: 5px; }
-    .copy-room-code {
-      display: inline-grid; place-items: center; width: 25px; height: 25px; margin-left: 7px;
-      border: 1px solid var(--line); border-radius: 6px; color: var(--muted); background: transparent;
-      font-size: 9px; vertical-align: middle;
+    .room-code { border: 1px solid var(--line); border-radius: 9px; padding: 8px 11px; color: var(--muted); font-size: 14px; }
+    .room-code b { color: var(--lime); font: 700 16px "Manrope", sans-serif; letter-spacing: 1px; margin-left: 5px; }
+    .spectator-count { align-self: center; color: var(--muted); font-size: 14px; white-space: nowrap; }
+    .room-chat-wrap { position: relative; }
+    .room-chat-toggle {
+      height: 38px; min-width: 84px; border: 1px solid var(--line); border-radius: 8px;
+      background: transparent; color: var(--text); font-size: 14px;
     }
-    .copy-room-code:hover { color: var(--lime); border-color: rgba(215,242,106,.45); }
-    .copy-room-code.copied { color: var(--lime); border-color: var(--lime); }
+    .room-chat-toggle i { color: var(--lime); margin-right: 5px; }
+    .room-chat-toggle:hover, .room-chat-toggle.open { border-color: rgba(215,242,106,.55); color: var(--lime); }
+    .room-chat-window {
+      position: absolute; z-index: 30; top: calc(100% + 8px); right: 0;
+      width: 300px; height: 280px; display: grid; grid-template-rows: 36px minmax(0, 1fr) 48px;
+      border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
+      background: #171b15; box-shadow: 0 18px 50px rgba(0,0,0,.38);
+    }
+    .room-chat-window[hidden] { display: none; }
+    .room-chat-head { display: flex; align-items: center; justify-content: space-between; padding: 0 10px; border-bottom: 1px solid var(--line); }
+    .room-chat-head strong { font-size: 15px; letter-spacing: .5px; }
+    .room-chat-head button { border: 0; background: transparent; color: var(--muted); font-size: 16px; }
+    .room-chat-messages { overflow-y: auto; padding: 8px 10px; }
+    .room-chat-message { margin-bottom: 9px; color: #dfe4d5; font-size: 15px; line-height: 1.45; }
+    .room-chat-message strong { color: var(--lime); font-size: 13px; display: block; margin-bottom: 2px; }
+    .room-chat-empty { padding: 20px 8px; color: var(--muted); text-align: center; font-size: 14px; }
+    .room-chat-form { display: grid; grid-template-columns: minmax(0,1fr) 38px; gap: 6px; align-items: center; padding: 7px; border-top: 1px solid var(--line); }
+    .room-chat-form input { min-width: 0; height: 38px; border: 1px solid var(--line); border-radius: 8px; outline: none; padding: 7px 9px; color: var(--text); background: #11150f; font-size: 15px; }
+    .room-chat-form input:focus { border-color: rgba(215,242,106,.55); }
+    .room-chat-form button { width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--lime); }
     .room-grid {
       --auction-main-min: 465px;
       --side-panel-min: 390px;
@@ -197,10 +249,10 @@
     .room-divider:focus-visible { outline: 2px solid var(--lime); outline-offset: -2px; border-radius: 5px; }
     .auction-main { min-width: 0; }
     .auction-statusbar { display: flex; align-items: center; justify-content: space-between; padding: 12px 15px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px 12px 0 0; }
-    .status-pill { display: inline-flex; align-items: center; gap: 7px; text-transform: uppercase; letter-spacing: 1.2px; font-size: 9px; font-weight: 700; color: var(--muted); }
+    .status-pill { display: inline-flex; align-items: center; gap: 7px; text-transform: uppercase; letter-spacing: 1.2px; font-size: 13px; font-weight: 700; color: var(--muted); }
     .status-pill .status-dot { width: 6px; height: 6px; }
     .status-live { color: var(--lime); }
-    .set-label { color: var(--muted); font-size: 10px; }
+    .set-label { color: var(--muted); font-size: 14px; }
     .set-label b { color: var(--text); font-weight: 600; }
     .player-stage {
       display: flex; flex-direction: column; justify-content: space-between;
@@ -216,23 +268,23 @@
       margin: 0 auto 8px; display: grid; place-items: center; width: 46px; height: 46px; border: 1px solid rgba(215,242,106,.28);
       border-radius: 18px; color: var(--lime); background: rgba(215,242,106,.07); font: 800 20px "Manrope", sans-serif; letter-spacing: -1px;
     }
-    .player-country { color: var(--muted); font-size: 11px; }
-    .player-name { font: 800 clamp(23px, 3.2vw, 32px)/1.2 "Manrope", sans-serif; letter-spacing: -1.2px; margin: 5px 0; }
-    .player-price-limits { display: flex; justify-content: center; flex-wrap: wrap; gap: 5px 16px; color: var(--muted); font-size: 9px; }
+    .player-country { color: var(--muted); font-size: 15px; }
+    .player-name { font: 800 clamp(26px, 3.4vw, 36px)/1.2 "Manrope", sans-serif; letter-spacing: -1.2px; margin: 5px 0; }
+    .player-price-limits { display: flex; justify-content: center; flex-wrap: wrap; gap: 5px 16px; color: var(--muted); font-size: 14px; }
     .player-price-limits b { color: #dce1d4; font-weight: 600; }
     .player-meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; }
-    .chip { border: 1px solid var(--line); color: #c9cec1; border-radius: 30px; padding: 3px 7px; font-size: 9px; }
-    .leading-team { min-height: 16px; color: var(--lime); font-size: 11px; margin-top: 5px; }
+    .chip { border: 1px solid var(--line); color: #c9cec1; border-radius: 30px; padding: 4px 8px; font-size: 14px; }
+    .leading-team { min-height: 16px; color: var(--lime); font-size: 15px; margin-top: 5px; }
     .stage-summary {
       position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       align-items: end; gap: 12px; margin-top: 12px; padding-top: 9px;
       border-top: 1px solid rgba(235,239,222,.14); text-align: left;
     }
     .stage-metric { min-width: 0; }
-    .stage-metric small { display: block; color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: 1.2px; }
+    .stage-metric small { display: block; color: var(--muted); font-size: 14px; font-weight: 800; letter-spacing: 1.2px; }
     .stage-metric strong {
       display: block; margin-top: 2px; color: var(--lime);
-      font: 800 clamp(25px, 2.4vw, 38px)/1.05 "Manrope", sans-serif;
+      font: 800 clamp(30px, 2.7vw, 42px)/1.05 "Manrope", sans-serif;
       font-variant-numeric: tabular-nums; letter-spacing: -1px; white-space: nowrap;
     }
     .stage-timer { text-align: right; }
@@ -244,7 +296,7 @@
       display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 13px 15px;
       background: var(--panel); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 12px 12px;
     }
-    .timer-copy { color: var(--muted); font-size: 9px; margin-bottom: 7px; }
+    .timer-copy { color: var(--muted); font-size: 13px; margin-bottom: 7px; }
     .timer-track { height: 5px; border-radius: 10px; background: #30362d; overflow: hidden; }
     .timer-fill { height: 100%; width: 100%; transform-origin: left center; background: var(--lime); border-radius: inherit; transition: width .1s linear; }
     .timer-fill.urgent { background: var(--orange); }
@@ -252,17 +304,17 @@
     .bid-amount {
       width: 112px; min-width: 0; min-height: 46px; padding: 7px;
       border: 1px solid var(--line); border-radius: 8px; outline: none;
-      color: var(--text); background: #11150f; font-size: 10px;
+      color: var(--text); background: #11150f; font-size: 14px;
     }
     .bid-amount:focus { border-color: rgba(215,242,106,.55); }
-    .bid-btn { min-width: 138px; min-height: 46px; padding: 9px 11px; font-size: 12px; }
+    .bid-btn { min-width: 138px; min-height: 46px; padding: 9px 11px; font-size: 16px; }
     .bid-btn:disabled { cursor: not-allowed; opacity: .46; transform: none; }
     .host-controls { display: flex; flex-wrap: wrap; gap: 8px; padding: 11px 13px; margin-top: 12px; border: 1px solid var(--line); background: rgba(24,28,23,.82); border-radius: 11px; }
-    .host-controls .control-label { display: flex; align-items: center; margin-right: auto; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+    .host-controls .control-label { display: flex; align-items: center; margin-right: auto; color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
     .host-controls select { max-width: 120px; }
     .host-team-removal { display: flex; align-items: center; gap: 7px; }
-    #host-remove-team { width: auto; min-width: 150px; max-width: 220px; padding: 7px 8px; font-size: 10px; }
-    .control-btn { border: 1px solid var(--line); background: transparent; border-radius: 8px; padding: 7px 10px; font-size: 10px; }
+    #host-remove-team { width: auto; min-width: 150px; max-width: 220px; padding: 7px 8px; font-size: 12px; }
+    .control-btn { border: 1px solid var(--line); background: transparent; border-radius: 8px; padding: 7px 10px; font-size: 12px; }
     .control-btn:hover { border-color: rgba(215,242,106,.45); color: var(--lime); }
     .control-danger:hover { border-color: var(--red); color: var(--red); }
     .control-pause { border-color: var(--red); background: var(--red); color: #17110f; }
@@ -272,59 +324,78 @@
 
     .side-panel { border: 1px solid var(--line); background: var(--panel); border-radius: 12px; overflow: hidden; }
     .panel-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 1px solid var(--line); }
-    .panel-tabs.post-auction { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-    .panel-tab { border: 0; border-right: 1px solid var(--line); padding: 10px 4px; color: var(--muted); background: transparent; font-size: 8px; font-weight: 700; letter-spacing: .35px; text-transform: uppercase; }
+    .panel-tab { border: 0; border-right: 1px solid var(--line); padding: 12px 4px; color: var(--muted); background: transparent; font-size: 12px; font-weight: 700; letter-spacing: .35px; text-transform: uppercase; }
     .panel-tab:last-child { border-right: 0; }
     .panel-tab.active { color: var(--lime); background: rgba(215,242,106,.045); box-shadow: inset 0 -2px var(--lime); }
     .panel-tab:hover { color: var(--text); }
     .tab-count { color: inherit; margin-left: 4px; }
     .upcoming-panel { max-height: 580px; overflow: auto; }
-    .upcoming-intro { padding: 12px 13px 10px; color: var(--muted); font-size: 9px; line-height: 1.55; border-bottom: 1px solid rgba(255,255,255,.055); }
+    .upcoming-intro { padding: 12px 13px 10px; color: var(--muted); font-size: 14px; line-height: 1.55; border-bottom: 1px solid rgba(255,255,255,.055); }
     .upcoming-set + .upcoming-set { border-top: 1px solid rgba(255,255,255,.07); }
-    .upcoming-set-title { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 11px 13px; color: var(--lime); cursor: pointer; font-size: 9px; font-weight: 700; letter-spacing: .8px; list-style: none; text-transform: uppercase; }
+    .upcoming-set-title { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 12px 13px; color: var(--lime); cursor: pointer; font-size: 14px; font-weight: 700; letter-spacing: .8px; list-style: none; text-transform: uppercase; }
     .upcoming-set-title::-webkit-details-marker { display: none; }
-    .upcoming-set-title::after { content: "+"; color: var(--muted); font-size: 13px; }
+    .upcoming-set-title::after { content: "+"; color: var(--muted); font-size: 15px; }
     .upcoming-set[open] .upcoming-set-title::after { content: "−"; color: var(--lime); }
-    .upcoming-set-count { margin-left: auto; color: var(--muted); font-size: 8px; letter-spacing: 0; }
+    .upcoming-set-count { margin-left: auto; color: var(--muted); font-size: 13px; letter-spacing: 0; }
     .upcoming-player { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px; align-items: center; padding: 7px 13px; }
     .upcoming-player + .upcoming-player { border-top: 1px solid rgba(255,255,255,.035); }
-    .upcoming-player strong { display: block; overflow: hidden; color: #e7eadd; font-size: 10px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-    .upcoming-player small { display: block; margin-top: 2px; color: var(--muted); font-size: 8px; }
+    .upcoming-player strong { display: block; overflow: hidden; color: #e7eadd; font-size: 15px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+    .upcoming-player small { display: block; margin-top: 3px; color: var(--muted); font-size: 13px; }
     .player-current { background: rgba(215,242,106,.07); }
     .player-sold, .player-not_auctioned { opacity: .55; }
-    .upcoming-player-status { margin-left: 5px; color: #aab19f; font-size: 7px; font-style: normal; font-weight: 700; letter-spacing: .4px; white-space: nowrap; }
+    .upcoming-player-status { margin-left: 5px; color: #aab19f; font-size: 12px; font-style: normal; font-weight: 700; letter-spacing: .4px; white-space: nowrap; }
     .player-current .upcoming-player-status { color: var(--lime); }
     .player-unsold .upcoming-player-status { color: var(--orange); }
     .player-removed { opacity: .48; }
     .player-removed .upcoming-player-status { color: var(--red); }
-    .upcoming-player-price { color: #cbd1c1; font-size: 9px; white-space: nowrap; }
-    .upcoming-empty { padding: 25px 16px; color: var(--muted); text-align: center; font-size: 10px; }
+    .upcoming-player-price { color: #cbd1c1; font-size: 14px; white-space: nowrap; }
+    .upcoming-empty { padding: 25px 16px; color: var(--muted); text-align: center; font-size: 12px; }
     .unsold-select { width: 15px; height: 15px; accent-color: var(--lime); }
     .trade-section { padding: 12px; border-bottom: 1px solid var(--line); }
-    .trade-section h3 { margin: 0 0 8px; color: var(--lime); font-size: 10px; letter-spacing: .8px; text-transform: uppercase; }
-    .trade-copy { color: var(--muted); font-size: 9px; line-height: 1.5; margin: 0 0 9px; }
-    .trade-field { width: 100%; margin: 5px 0 9px; padding: 8px; border: 1px solid var(--line); border-radius: 7px; color: var(--text); background: #11150f; font-size: 10px; }
+    .trade-section h3 { margin: 0 0 8px; color: var(--lime); font-size: 12px; letter-spacing: .8px; text-transform: uppercase; }
+    .trade-copy { color: var(--muted); font-size: 12px; line-height: 1.5; margin: 0 0 9px; }
+    .trade-field { width: 100%; margin: 5px 0 9px; padding: 8px; border: 1px solid var(--line); border-radius: 7px; color: var(--text); background: #11150f; font-size: 12px; }
     .trade-player-list { max-height: 170px; overflow: auto; margin: 6px 0 10px; border: 1px solid rgba(255,255,255,.07); border-radius: 8px; }
-    .trade-player-option { display: flex; align-items: flex-start; gap: 7px; padding: 7px 8px; border-bottom: 1px solid rgba(255,255,255,.04); color: #e7eadd; font-size: 9px; }
+    .trade-player-option { display: flex; align-items: flex-start; gap: 7px; padding: 7px 8px; border-bottom: 1px solid rgba(255,255,255,.04); color: #e7eadd; font-size: 12px; }
     .trade-player-option:last-child { border-bottom: 0; }
     .trade-player-option input { margin: 1px 0 0; accent-color: var(--lime); }
-    .trade-player-option small { display: block; margin-top: 2px; color: var(--muted); font-size: 8px; }
+    .trade-player-option small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; }
     .trade-request { padding: 10px; margin: 8px 0; border: 1px solid var(--line); border-radius: 9px; background: rgba(255,255,255,.018); }
-    .trade-request h4 { margin: 0 0 6px; font-size: 10px; }
-    .trade-request p { margin: 4px 0; color: var(--muted); font-size: 9px; line-height: 1.45; }
+    .trade-request h4 { margin: 0 0 6px; font-size: 12px; }
+    .trade-request p { margin: 4px 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
     .trade-request-actions { display: flex; gap: 6px; margin-top: 8px; }
-    .trade-status { color: var(--lime); font-size: 9px; font-weight: 700; text-transform: uppercase; }
-    .trade-warning { color: var(--orange); font-size: 9px; line-height: 1.45; }
-    .trade-history-row { padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,.06); color: #d7ddce; font-size: 9px; line-height: 1.5; }
-    .sound-tools { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 9px; }
+    .trade-status { color: var(--lime); font-size: 12px; font-weight: 700; text-transform: uppercase; }
+    .trade-warning { color: var(--orange); font-size: 12px; line-height: 1.45; }
+    .trade-history-row { padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,.06); color: #d7ddce; font-size: 12px; line-height: 1.5; }
+    .post-auction-workspace { display: grid; gap: 14px; }
+    .post-auction-heading { display: flex; justify-content: space-between; align-items: end; gap: 12px; }
+    .post-auction-heading h2 { margin: 0; font: 700 18px "Manrope", sans-serif; }
+    .post-auction-heading p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+    .post-auction-grid { display: grid; grid-template-columns: minmax(300px, .9fr) minmax(380px, 1.1fr); gap: 14px; align-items: start; }
+    .post-auction-squads-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 7px; max-height: 480px; overflow: auto; padding: 8px; }
+    .post-auction-squads-list .participant { max-height: 420px; }
+    .post-auction-panel { min-width: 0; border: 1px solid var(--line); background: var(--panel); border-radius: 12px; overflow: hidden; }
+    .post-auction-team-column { display: grid; gap: 14px; min-width: 0; }
+    .post-auction-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-bottom: 1px solid var(--line); }
+    .post-auction-tab { border: 0; border-right: 1px solid var(--line); padding: 12px; color: var(--muted); background: transparent; font-size: 12px; font-weight: 700; letter-spacing: .35px; text-transform: uppercase; }
+    .post-auction-tab:last-child { border-right: 0; }
+    .post-auction-tab.active { color: var(--lime); background: rgba(215,242,106,.045); box-shadow: inset 0 -2px var(--lime); }
+    .lineup-copy { padding: 12px; margin: 0; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .lineup-summary { padding: 10px 12px; color: var(--muted); font-size: 12px; }
+    .lineup-roster { max-height: 520px; overflow: auto; }
+    .lineup-impact { display: grid; gap: 6px; padding: 10px 12px; color: var(--muted); font-size: 12px; }
+    .lineup-impact select { width: 100%; padding: 9px; border: 1px solid var(--line); border-radius: 7px; color: var(--text); background: #11150f; }
+    .lineup-submit { margin: 0 12px 12px; }
+    .post-auction-empty { padding: 28px 16px; color: var(--muted); text-align: center; font-size: 13px; }
+    .sound-tools { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; }
     .sound-tools input { width: 65px; accent-color: var(--lime); }
     .side-head { padding: 14px 15px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
-    .side-head h2 { font: 700 12px "Manrope", sans-serif; margin: 0; }
-    .side-head span { color: var(--muted); font-size: 10px; }
+    .side-head h2 { font: 700 14px "Manrope", sans-serif; margin: 0; }
+    .side-head span { color: var(--muted); font-size: 12px; }
     .list-filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(105px, .75fr); gap: 7px; padding: 9px 10px 0; }
     .list-filters input, .list-filters select {
       width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 7px;
-      outline: none; padding: 8px; color: var(--text); background: #11150f; font-size: 9px;
+      outline: none; padding: 8px; color: var(--text); background: #11150f; font-size: 14px;
     }
     .list-filters input:focus, .list-filters select:focus { border-color: rgba(215,242,106,.55); }
     .playing-filters { grid-template-columns: minmax(0, 1fr); }
@@ -337,9 +408,9 @@
     .participant-grid .team-badge { flex-basis: 25px; height: 25px; }
     .participant-grid .participant-top { gap: 6px; }
     .participant-grid .participant-name small { display: none; }
-    .participant-grid .purse-row { margin: 5px 0 3px; font-size: 8px; }
-    .participant-grid .squad-summary { margin-top: 4px; font-size: 8px; }
-    .participant-grid .view-squad { margin-top: 3px; padding: 2px 6px; font-size: 7px; }
+    .participant-grid .purse-row { margin: 5px 0 3px; font-size: 13px; }
+    .participant-grid .squad-summary { margin-top: 4px; font-size: 13px; }
+    .participant-grid .view-squad { margin-top: 3px; padding: 4px 7px; font-size: 12px; }
     #my-squad-list { display: block; padding: 7px 13px; }
     .participant {
       min-height: 0; overflow: auto; padding: 9px 10px; border: 1px solid rgba(255,255,255,.055); border-radius: 9px; background: rgba(255,255,255,.015);
@@ -347,29 +418,29 @@
     .participant:last-child { border-bottom: 0; }
     .participant .purse-track { margin-bottom: 5px; }
     .participant .squad-list[hidden] { display: none; }
-    .participant .view-squad { margin-top: 6px; padding: 4px 7px; font-size: 8px; }
-    .squad-player { padding: 6px 0; border-top: 1px solid rgba(255,255,255,.045); color: #d7ddce; font-size: 9px; line-height: 1.4; }
+    .participant .view-squad { margin-top: 6px; padding: 5px 8px; font-size: 13px; }
+    .squad-player { padding: 6px 0; border-top: 1px solid rgba(255,255,255,.045); color: #d7ddce; font-size: 14px; line-height: 1.4; }
     .squad-player strong { display: block; color: var(--text); font-weight: 600; }
-    .squad-player small { display: block; margin-top: 2px; color: var(--muted); font-size: 8px; }
+    .squad-player small { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; }
     .participant-top { display: flex; align-items: center; gap: 9px; }
-    .team-badge { display: grid; place-items: center; flex: 0 0 31px; height: 31px; border: 1px solid var(--line); border-radius: 9px; color: var(--lime); background: rgba(215,242,106,.06); font-size: 9px; font-weight: 700; }
+    .team-badge { display: grid; place-items: center; flex: 0 0 31px; height: 31px; border: 1px solid var(--line); border-radius: 9px; color: var(--lime); background: rgba(215,242,106,.06); font-size: 12px; font-weight: 700; }
     .participant-name { min-width: 0; flex: 1; }
-    .participant-name strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
-    .participant-name small { color: var(--muted); font-size: 9px; }
+    .participant-name strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+    .participant-name small { color: var(--muted); font-size: 12px; }
     .online-dot { width: 6px; height: 6px; border-radius: 50%; background: #667062; }
     .online-dot.on { background: var(--green); box-shadow: 0 0 8px rgba(167,214,108,.5); }
-    .purse-row { display: flex; justify-content: space-between; margin: 9px 0 5px; color: var(--muted); font-size: 9px; }
+    .purse-row { display: flex; justify-content: space-between; margin: 9px 0 5px; color: var(--muted); font-size: 12px; }
     .purse-row b { color: var(--text); font-weight: 600; }
     .purse-track { height: 3px; background: #31372f; border-radius: 5px; overflow: hidden; }
     .purse-fill { height: 100%; background: var(--lime); border-radius: inherit; }
-    .squad-summary { display: flex; gap: 8px; color: var(--muted); margin-top: 7px; font-size: 9px; }
+    .squad-summary { display: flex; gap: 8px; color: var(--muted); margin-top: 7px; font-size: 12px; }
     .squad-summary b { color: #cfd4c7; font-weight: 500; }
     .squad-list { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; }
-    .squad-tag { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 1px solid var(--line); border-radius: 5px; padding: 2px 5px; color: #bac0b2; font-size: 8px; }
-    .room-note { color: var(--muted); font-size: 10px; padding: 12px 14px; border-top: 1px solid var(--line); line-height: 1.6; }
-    .my-squad-summary { padding: 11px 13px; color: var(--muted); font-size: 10px; border-bottom: 1px solid var(--line); }
+    .squad-tag { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 1px solid var(--line); border-radius: 5px; padding: 2px 5px; color: #bac0b2; font-size: 12px; }
+    .room-note { color: var(--muted); font-size: 12px; padding: 12px 14px; border-top: 1px solid var(--line); line-height: 1.6; }
+    .my-squad-summary { padding: 11px 13px; color: var(--muted); font-size: 12px; border-bottom: 1px solid var(--line); }
     .my-squad-summary strong { color: var(--text); }
-    .result-banner { display: none; margin-top: 11px; padding: 11px 14px; border: 1px solid rgba(215,242,106,.2); border-radius: 10px; color: var(--lime); background: rgba(215,242,106,.06); font-size: 11px; }
+    .result-banner { display: none; margin-top: 11px; padding: 11px 14px; border: 1px solid rgba(215,242,106,.2); border-radius: 10px; color: var(--lime); background: rgba(215,242,106,.06); font-size: 13px; }
     .result-banner.show { display: block; }
 
     .modal-backdrop { position: fixed; inset: 0; z-index: 10; display: none; place-items: center; padding: 20px; background: rgba(6,8,6,.76); backdrop-filter: blur(8px); }
@@ -377,31 +448,31 @@
     .modal { width: min(450px, 100%); max-height: min(720px, 95vh); overflow: auto; border: 1px solid var(--line); border-radius: 16px; background: #191e17; box-shadow: var(--shadow); }
     .modal-head { padding: 20px 21px 14px; display: flex; justify-content: space-between; align-items: start; border-bottom: 1px solid var(--line); }
     .modal-head h2 { margin: 0; font: 700 18px "Manrope", sans-serif; }
-    .modal-head p { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
+    .modal-head p { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
     .modal-close { width: 30px; height: 30px; border: 1px solid var(--line); background: transparent; border-radius: 8px; }
     .modal-body { padding: 18px 21px 21px; }
     .field { display: block; margin-bottom: 14px; }
-    .field > span { display: block; margin-bottom: 6px; color: #c5cabb; font-size: 10px; font-weight: 600; }
+    .field > span { display: block; margin-bottom: 6px; color: #c5cabb; font-size: 12px; font-weight: 600; }
     .field input, .field select, .host-controls select {
       width: 100%; border: 1px solid var(--line); border-radius: 8px; outline: none; color: var(--text);
-      background: #11150f; padding: 10px 11px; font-size: 12px;
+      background: #11150f; padding: 10px 11px; font-size: 14px;
     }
     .field input:focus, .field select:focus, .host-controls select:focus { border-color: rgba(215,242,106,.55); }
     .field select option, .host-controls select option { background: #171b15; }
-    .field-hint { display: block; color: var(--muted); font-size: 9px; margin-top: 5px; }
-    .check-row { display: flex; align-items: center; gap: 9px; color: #c5cabb; font-size: 11px; margin: 3px 0 16px; }
+    .field-hint { display: block; color: var(--muted); font-size: 12px; margin-top: 5px; }
+    .check-row { display: flex; align-items: center; gap: 9px; color: #c5cabb; font-size: 13px; margin: 3px 0 16px; }
     .check-row input { accent-color: var(--lime); }
-    .form-error { display: none; color: #ff9a8f; background: rgba(242,120,108,.08); border: 1px solid rgba(242,120,108,.18); padding: 9px 10px; margin-bottom: 12px; border-radius: 8px; font-size: 10px; }
+    .form-error { display: none; color: #ff9a8f; background: rgba(242,120,108,.08); border: 1px solid rgba(242,120,108,.18); padding: 9px 10px; margin-bottom: 12px; border-radius: 8px; font-size: 12px; }
     .form-error.show { display: block; }
     .modal-submit { width: 100%; }
     .lookup-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
-    .lookup-result { display: none; font-size: 10px; color: var(--lime); margin: -5px 0 13px; }
+    .lookup-result { display: none; font-size: 12px; color: var(--lime); margin: -5px 0 13px; }
     .lookup-result.show { display: block; }
 
     .toast {
       position: fixed; z-index: 20; right: 20px; bottom: 20px; max-width: min(360px, calc(100% - 40px));
       border: 1px solid var(--line); border-radius: 10px; background: #252b22; color: var(--text);
-      padding: 12px 15px; box-shadow: var(--shadow); font-size: 11px; opacity: 0; transform: translateY(10px);
+      padding: 12px 15px; box-shadow: var(--shadow); font-size: 13px; opacity: 0; transform: translateY(10px);
       pointer-events: none; transition: .2s ease;
     }
     .toast.show { opacity: 1; transform: translateY(0); }
@@ -414,44 +485,54 @@
     @media (max-width: 1100px) {
       .room-grid { grid-template-columns: minmax(0, 1fr); }
       .room-divider { display: none; }
+      .post-auction-grid { grid-template-columns: minmax(0, 1fr); }
     }
     @media (max-width: 700px) {
       .shell { width: min(100% - 30px, 560px); }
       .topbar { height: 65px; }
       .nav { gap: 10px; }
       .nav span:not(.status) { display: none; }
+      .nav-browse { display: none; }
       .hero { grid-template-columns: 1fr; padding: 51px 0 45px; gap: 34px; }
       .hero h1 { letter-spacing: -3px; }
       .hero-visual { min-height: 260px; }
       .visual-ball { right: 70px; top: 70px; }
       .mode-grid { grid-template-columns: 1fr 1fr; gap: 9px; }
       .mode-card { min-height: 210px; padding: 15px; }
-      .mode-card h3 { font-size: 14px; }
+      .mode-card h3 { font-size: 16px; }
       .how-section { padding: 54px 0; }
       .steps { grid-template-columns: 1fr; gap: 6px; }
       .step { padding: 14px 3px; }
       .footer { gap: 12px; flex-direction: column; }
       .room-top { align-items: start; }
       .room-tools { flex-direction: column; align-items: end; }
-      .room-code { font-size: 9px; }
+      .room-code { font-size: 12px; }
+      .room-chat-window { position: fixed; left: 15px; right: 15px; top: auto; bottom: 15px; width: auto; height: min(280px, 55vh); }
       .player-stage { min-height: 240px; padding: 18px 13px 15px; }
       .bidding-bar { padding: 11px; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
       .bid-amount { width: 104px; }
       .bid-btn { min-width: 126px; }
       .side-panel { order: 2; }
       .participant-list { max-height: 430px; }
-      .panel-tab { font-size: 7px; letter-spacing: 0; }
+      .panel-tab { font-size: 12px; letter-spacing: 0; }
       .host-controls .control-label { width: 100%; }
       .section-head { align-items: start; flex-direction: column; }
+      .player-library-modal { height: 96vh; max-height: 96vh; }
+      .player-library-controls { padding-left: 13px; padding-right: 13px; }
+      .player-category-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .player-browser-filters { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+      .player-browser-list { padding-left: 7px; padding-right: 7px; }
+      .player-browser-table th:nth-child(2), .player-browser-table td:nth-child(2) { width: 67px; }
+      .player-browser-table th:nth-child(3), .player-browser-table td:nth-child(3) { width: 55px; }
     }
     @media (max-width: 390px) {
       .mode-grid { grid-template-columns: 1fr; }
       .mode-card { min-height: 185px; }
       .hero-actions .btn { flex: 1; }
-      .room-title h1 { font-size: 15px; }
+      .room-title h1 { font-size: 17px; }
       .room-code { padding: 7px 8px; }
       .stage-summary { gap: 7px; }
-      .stage-metric strong { font-size: clamp(22px, 6.8vw, 28px); letter-spacing: -.7px; }
+      .stage-metric strong { font-size: clamp(26px, 7.2vw, 32px); letter-spacing: -.7px; }
       .bidding-bar { grid-template-columns: minmax(0, 1fr); }
       .bid-controls { width: 100%; }
       .bid-amount { flex: 1; width: auto; }
@@ -472,6 +553,7 @@
       <nav class="nav" aria-label="Main navigation">
         <span>Live auction rooms</span>
         <span class="status"><i class="status-dot"></i><span id="connection-label">Connecting</span></span>
+        <button class="top-action nav-browse" id="nav-browse-players" type="button">Browse players</button>
         <button class="top-action" id="nav-join">Join a room <i class="fa-solid fa-arrow-right"></i></button>
       </nav>
     </header>
@@ -485,6 +567,7 @@
           <div class="hero-actions">
             <button class="btn btn-primary" id="hero-create"><i class="fa-solid fa-plus"></i> Create an auction</button>
             <button class="btn btn-secondary" id="hero-join"><i class="fa-solid fa-arrow-right-to-bracket"></i> Join with a code</button>
+            <button class="btn btn-secondary" id="hero-browse-players"><i class="fa-solid fa-magnifying-glass"></i> Browse players</button>
           </div>
           <div class="hero-note">
             <span class="avatar-stack"><span>RK</span><span>AJ</span><span>MS</span><span>+</span></span>
@@ -556,11 +639,28 @@
     <main id="room-view" class="room-view" hidden>
       <div class="room-top">
         <div class="room-title">
-          <button class="back-btn" id="leave-room" title="Leave room"><i class="fa-solid fa-arrow-left"></i></button>
+          <button class="btn btn-secondary btn-small leave-room-btn" id="leave-room" type="button"><i class="fa-solid fa-arrow-right-from-bracket"></i> Leave</button>
           <div><h1 id="room-mode-title">Auction room</h1><small id="room-subtitle">Waiting for players</small></div>
         </div>
         <div class="room-tools">
-          <span class="room-code">ROOM CODE <b id="room-code">------</b><button class="copy-room-code" id="copy-room-code" type="button" title="Copy room code" aria-label="Copy room code"><i class="fa-regular fa-copy"></i></button></span>
+          <span class="room-code">ROOM CODE <b id="room-code">------</b></span>
+          <span class="spectator-count" id="spectator-count">Spectators 0</span>
+          <div class="room-chat-wrap">
+            <button class="room-chat-toggle" id="room-chat-toggle" type="button" aria-expanded="false" aria-controls="room-chat-window"><i class="fa-regular fa-comment-dots"></i>Chat</button>
+            <div class="room-chat-window" id="room-chat-window" hidden>
+              <div class="room-chat-head">
+                <strong>Room chat</strong>
+                <button id="room-chat-close" type="button" aria-label="Close chat"><i class="fa-solid fa-xmark"></i></button>
+              </div>
+              <div class="room-chat-messages" id="room-chat-messages">
+                <div class="room-chat-empty">No messages yet.</div>
+              </div>
+              <form class="room-chat-form" id="room-chat-form">
+                <input id="room-chat-input" maxlength="160" placeholder="Say something..." aria-label="Chat message" autocomplete="off">
+                <button type="submit" title="Send message" aria-label="Send message"><i class="fa-solid fa-paper-plane"></i></button>
+              </form>
+            </div>
+          </div>
           <div class="sound-tools">
             <button class="btn btn-secondary btn-small" id="sound-toggle" type="button" aria-pressed="false">Sound on</button>
             <input id="sound-volume" type="range" min="0" max="100" value="60" aria-label="Sound volume">
@@ -625,10 +725,8 @@
           <div class="panel-tabs" id="panel-tabs" role="tablist" aria-label="Auction room information">
             <button class="panel-tab active" id="upcoming-tab" data-panel="upcoming-panel" type="button" role="tab" aria-selected="true" aria-controls="upcoming-panel">Player sets</button>
             <button class="panel-tab" id="my-squad-tab" data-panel="my-squad-panel" type="button" role="tab" aria-selected="false" aria-controls="my-squad-panel">My squad</button>
-            <button class="panel-tab" id="squads-tab" data-panel="squads-panel" type="button" role="tab" aria-selected="false" aria-controls="squads-panel">Playing <span class="tab-count" id="participant-count">0/10</span></button>
+            <button class="panel-tab" id="squads-tab" data-panel="squads-panel" type="button" role="tab" aria-selected="false" aria-controls="squads-panel">Teams <span class="tab-count" id="participant-count">(0)</span></button>
             <button class="panel-tab" id="unsold-tab" data-panel="unsold-panel" type="button" role="tab" aria-selected="false" aria-controls="unsold-panel">Unsold</button>
-            <button class="panel-tab" id="trade-tab" data-panel="trade-center-panel" data-post-auction type="button" role="tab" aria-selected="false" aria-controls="trade-center-panel" hidden>Trade <span class="tab-count" id="trade-notification-count"></span></button>
-            <button class="panel-tab" id="history-tab" data-panel="trade-history-panel" data-post-auction type="button" role="tab" aria-selected="false" aria-controls="trade-history-panel" hidden>History</button>
           </div>
           <section class="upcoming-panel" id="upcoming-panel" role="tabpanel" aria-labelledby="upcoming-tab"></section>
           <section id="my-squad-panel" role="tabpanel" aria-labelledby="my-squad-tab" hidden>
@@ -655,49 +753,77 @@
             </div>
             <div class="upcoming-panel" id="unsold-player-list"></div>
           </section>
-          <section id="trade-center-panel" role="tabpanel" aria-labelledby="trade-tab" hidden>
-            <div class="trade-section">
-              <h3>Trade window</h3>
-              <p class="trade-copy" id="trade-window-status">Trading opens after the auction.</p>
-              <div id="host-trade-controls" hidden>
-                <select class="trade-field" id="trade-duration" aria-label="Trade duration">
-                  <option value="5">5 minutes</option><option value="10">10 minutes</option>
-                  <option value="15">15 minutes</option><option value="20">20 minutes</option>
-                  <option value="25">25 minutes</option>
-                </select>
-                <button class="control-btn" id="host-trade-start" type="button">Start trade window</button>
-                <button class="control-btn control-danger" id="host-trade-close" type="button" hidden>Close trade window</button>
-              </div>
-            </div>
-            <div class="trade-section" id="trade-builder" hidden>
-              <h3>Propose a player exchange</h3>
-              <label class="trade-copy" for="trade-target">Choose the other team</label>
-              <select class="trade-field" id="trade-target"></select>
-              <p class="trade-copy">Choose one or more players from your squad to offer.</p>
-              <div class="trade-player-list" id="trade-offer-list"></div>
-              <p class="trade-copy">Choose the players you want from that team's squad.</p>
-              <div class="trade-player-list" id="trade-request-list"></div>
-              <button class="control-btn" id="trade-propose" type="button">Send trade proposal</button>
-            </div>
-            <div class="trade-section">
-              <h3>Trade requests <span id="trade-request-badge"></span></h3>
-              <div id="trade-proposals"></div>
-            </div>
-            <div class="trade-section" id="host-trade-review" hidden>
-              <h3>Host financial approvals</h3>
-              <div id="host-trade-proposals"></div>
-            </div>
-            <div class="trade-section" id="host-activity" hidden>
-              <h3>Host activity log</h3>
-              <div id="host-activity-list"></div>
-            </div>
-          </section>
-          <section id="trade-history-panel" role="tabpanel" aria-labelledby="history-tab" hidden>
-            <div class="side-head"><h2>TRADE HISTORY</h2><span id="trade-history-count">0 trades</span></div>
-            <div id="trade-history-list"></div>
-          </section>
         </aside>
       </div>
+      <section id="post-auction-workspace" class="post-auction-workspace" hidden aria-label="Post-auction team workspace">
+        <header class="post-auction-heading">
+          <div><h2>Post-auction team room</h2><p>Review your squad, complete trades, and submit your final lineup.</p></div>
+          <span class="status-pill"><i class="status-dot"></i><span id="post-auction-phase">TRADE PHASE</span></span>
+        </header>
+        <section class="post-auction-panel" aria-label="Other playing team squads">
+          <div class="side-head"><h2>OTHER TEAM SQUADS</h2><span id="post-auction-squad-count">0 teams</span></div>
+          <div class="post-auction-squads-list" id="post-auction-participant-list"></div>
+          <div class="post-auction-empty" id="post-auction-squads-empty" hidden>No other playing teams are in this room.</div>
+        </section>
+        <div class="post-auction-grid">
+          <div class="post-auction-team-column">
+            <section class="post-auction-panel" id="lineup-panel" aria-labelledby="lineup-title">
+              <div class="side-head"><h2 id="lineup-title">BEST XI</h2><span id="lineup-count">0 / 11</span></div>
+              <p class="lineup-copy" id="lineup-message"></p>
+              <div class="lineup-roster" id="lineup-roster"></div>
+              <label class="lineup-impact" id="lineup-impact-field" for="lineup-impact-player">
+                Impact player (12th player)
+                <select id="lineup-impact-player"><option value="">Select an impact player</option></select>
+              </label>
+              <div class="lineup-summary" id="lineup-summary"></div>
+              <button class="control-btn lineup-submit" id="submit-lineup" type="button" hidden>Submit and lock lineup</button>
+            </section>
+            <section class="post-auction-panel" id="incoming-trade-panel" aria-labelledby="incoming-trade-title">
+              <div class="side-head"><h2 id="incoming-trade-title">INCOMING TRADE PROPOSALS</h2><span id="incoming-trade-count">0 pending</span></div>
+              <div id="incoming-trade-proposals"></div>
+            </section>
+          </div>
+          <section class="post-auction-panel" aria-label="Trading and trade history">
+            <div class="post-auction-tabs" id="post-auction-tabs" role="tablist" aria-label="Post-auction activity">
+              <button class="post-auction-tab active" id="trade-tab" data-post-panel="trade-center-panel" type="button" role="tab" aria-selected="true" aria-controls="trade-center-panel">Trade</button>
+              <button class="post-auction-tab" id="history-tab" data-post-panel="trade-history-panel" type="button" role="tab" aria-selected="false" aria-controls="trade-history-panel">Trade history</button>
+            </div>
+            <section id="trade-center-panel" role="tabpanel" aria-labelledby="trade-tab">
+              <div class="trade-section">
+                <h3>Trade window</h3>
+                <p class="trade-copy" id="trade-window-status">Trading opens after the auction.</p>
+                <div id="host-trade-controls" hidden>
+                  <button class="control-btn" id="host-trade-start" type="button">Start trade window</button>
+                  <button class="control-btn control-danger" id="host-trade-close" type="button" hidden>Close trade window</button>
+                  <button class="control-btn" id="host-trade-skip" type="button" hidden>Skip trading</button>
+                </div>
+              </div>
+              <div class="trade-section" id="trade-builder" hidden>
+                <h3>Propose a squad transfer</h3>
+                <label class="trade-copy" for="trade-target">Choose the other team</label>
+                <select class="trade-field" id="trade-target"></select>
+                <p class="trade-copy">Select players to offer. Leave this empty if you are requesting a gift.</p>
+                <div class="trade-player-list" id="trade-offer-list"></div>
+                <p class="trade-copy">Select players to request. Leave this empty if you are only offering a gift.</p>
+                <div class="trade-player-list" id="trade-request-list"></div>
+                <button class="control-btn" id="trade-propose" type="button">Send trade proposal</button>
+              </div>
+              <div class="trade-section">
+                <h3>My team’s trade activity <span id="trade-notification-count"></span><span id="trade-request-badge"></span></h3>
+                <div id="trade-proposals"></div>
+              </div>
+              <div class="trade-section" id="host-activity" hidden>
+                <h3>Host activity log</h3>
+                <div id="host-activity-list"></div>
+              </div>
+            </section>
+            <section id="trade-history-panel" role="tabpanel" aria-labelledby="history-tab" hidden>
+              <div class="side-head"><h2>ROOM TRADE HISTORY</h2><span id="trade-history-count">0 trades</span></div>
+              <div id="trade-history-list"></div>
+            </section>
+          </section>
+        </div>
+      </section>
     </main>
 
     <footer class="footer"><span><strong>PAVILION</strong> · Cricket Auction Club</span><span>Built for the love of the game.</span></footer>
@@ -745,6 +871,28 @@
         <button class="btn btn-primary modal-submit" id="resume-submit" type="submit"><i class="fa-solid fa-arrow-right-to-bracket"></i> Continue auction</button>
       </form>
     </div>
+  </div>
+  <div class="modal-backdrop" id="player-browser-modal" role="dialog" aria-modal="true" aria-labelledby="player-browser-title">
+    <section class="modal player-library-modal">
+      <div class="modal-head">
+        <div><h2 id="player-browser-title">Browse players</h2><p>Explore the full player pool by auction category without joining a room.</p></div>
+        <button class="modal-close" data-close="player-browser-modal" aria-label="Close player browser"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="player-library-controls">
+        <div class="player-category-tabs" id="player-category-tabs" role="group" aria-label="Player categories"></div>
+        <div class="player-browser-filters">
+          <label class="player-browser-filter"><span>Search players</span><input id="player-browser-search" type="search" placeholder="Name or country" autocomplete="off"></label>
+          <label class="player-browser-filter"><span>Role</span><select id="player-browser-role"><option value="">All roles</option></select></label>
+        </div>
+        <p class="player-browser-status" id="player-browser-status" role="status" aria-live="polite">Choose a category to load its player pool.</p>
+      </div>
+      <div class="player-browser-list">
+        <table class="player-browser-table" aria-label="Available players">
+          <thead><tr><th scope="col">Player</th><th scope="col">Role</th><th scope="col">Country</th></tr></thead>
+          <tbody id="player-browser-list"></tbody>
+        </table>
+      </div>
+    </section>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -843,13 +991,15 @@
       let config = null;
       let roomState = null;
       let session = loadSavedSession();
+      const playerCatalogCache = new Map();
+      let selectedPlayerCategory = null;
+      let playerCatalogRequestId = 0;
       let preferredSideWidth = null;
       let dividerDrag = null;
       let pendingResumeSession = null;
       let lookup = null;
       let localDeadline = null;
       let localAdvanceDeadline = null;
-      let localTradeDeadline = null;
       let unsoldSearchQuery = "";
       let unsoldRoleFilter = "";
       let playingSearchQuery = "";
@@ -865,6 +1015,76 @@
       }
       function normalizeSearch(value) {
         return String(value ?? "").trim().toLocaleLowerCase();
+      }
+
+      const playerRoleCodes = {
+        "All-rounder": "AR",
+        Batter: "BAT",
+        "Fast Bowler": "FB",
+        Spinner: "SP",
+        "Wicketkeeper-Batter": "WK-BAT"
+      };
+      const playerCountryCodes = {
+        Afghanistan: "AFG",
+        Australia: "AUS",
+        Bangladesh: "BAN",
+        England: "ENG",
+        India: "IND",
+        "New Zealand": "NZ",
+        Pakistan: "PAK",
+        "South Africa": "SA",
+        "Sri Lanka": "SL",
+        "West Indies": "WI",
+        Zimbabwe: "ZIM"
+      };
+
+      function playerRoleCode(role) {
+        return playerRoleCodes[role]
+          || String(role).split(/[\s-]+/).map((part) => part[0] || "").join("").toUpperCase();
+      }
+
+      function playerCountryCode(country) {
+        return playerCountryCodes[country]
+          || String(country).split(/\s+/).map((part) => part[0] || "").join("").toUpperCase();
+      }
+
+      function teamDisplay(participant) {
+        if (!participant) return "";
+        if (participant.is_spectator) return "Spectator";
+        return participant.team_id || participant.team_name || "";
+      }
+
+      function renderChatMessages() {
+        const root = $("#room-chat-messages");
+        const messages = roomState?.chat_messages || [];
+        const participantsByName = new Map(
+          (roomState?.participants || []).map((participant) => [participant.name, participant])
+        );
+        root.innerHTML = messages.length
+          ? messages.map((item) => `
+              <div class="room-chat-message">
+                <strong>${escapeHtml(item.name)} · ${escapeHtml(teamDisplay(participantsByName.get(item.name)))}</strong>
+                ${escapeHtml(item.message)}
+              </div>`).join("")
+          : '<div class="room-chat-empty">No messages yet.</div>';
+        root.scrollTop = root.scrollHeight;
+      }
+
+      function openRoomChat() {
+        const window = $("#room-chat-window");
+        const toggle = $("#room-chat-toggle");
+        window.hidden = false;
+        toggle.classList.add("open");
+        toggle.setAttribute("aria-expanded", "true");
+        $("#room-chat-input").focus();
+      }
+
+      function closeRoomChat() {
+        const window = $("#room-chat-window");
+        const toggle = $("#room-chat-toggle");
+        window.hidden = true;
+        toggle.classList.remove("open");
+        toggle.setAttribute("aria-expanded", "false");
       }
 
       function formatPrice(price) {
@@ -921,6 +1141,36 @@
         toastTimer = setTimeout(() => toast.classList.remove("show"), 3200);
       }
 
+      async function copyTextToClipboard(text) {
+        if (window.isSecureContext && navigator.clipboard?.writeText) {
+          try {
+            await navigator.clipboard.writeText(text);
+            return true;
+          } catch (error) {
+            console.warn("Clipboard API failed; trying the compatibility copy method.", error);
+          }
+        }
+
+        const field = document.createElement("textarea");
+        field.value = text;
+        field.setAttribute("readonly", "");
+        field.style.position = "fixed";
+        field.style.top = "-1000px";
+        field.style.opacity = "0";
+        document.body.append(field);
+        try {
+          field.focus();
+          field.select();
+          field.setSelectionRange(0, field.value.length);
+          return document.execCommand("copy");
+        } catch (error) {
+          console.error("Could not copy invite text.", error);
+          return false;
+        } finally {
+          field.remove();
+        }
+      }
+
       function showError(id, message) {
         const el = document.getElementById(id);
         el.textContent = message || "";
@@ -930,8 +1180,9 @@
       function openModal(id) {
         const errorId = id === "create-modal"
           ? "create-error"
-          : id === "resume-modal" ? "resume-error" : "join-error";
-        showError(errorId, "");
+          : id === "resume-modal" ? "resume-error"
+            : id === "join-modal" ? "join-error" : null;
+        if (errorId) showError(errorId, "");
         document.getElementById(id).classList.add("open");
       }
 
@@ -965,6 +1216,89 @@
         if (mode) renderTeams($("#create-team"), mode.teams, "Select a team", true);
       }
 
+      function renderPlayerCategories() {
+        if (!config) return;
+        $("#player-category-tabs").replaceChildren(...config.modes.map((mode) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "player-category-button";
+          button.dataset.category = mode.id;
+          button.textContent = mode.short_name || mode.name;
+          button.setAttribute("aria-pressed", String(mode.id === selectedPlayerCategory));
+          button.classList.toggle("active", mode.id === selectedPlayerCategory);
+          return button;
+        }));
+      }
+
+      function renderPlayerCatalog() {
+        const catalog = playerCatalogCache.get(selectedPlayerCategory);
+        if (!catalog) return;
+        const query = normalizeSearch($("#player-browser-search").value);
+        const role = normalizeSearch($("#player-browser-role").value);
+        const players = catalog.players.filter((player) => {
+          const matchesQuery = !query
+            || normalizeSearch(player.name).includes(query)
+            || normalizeSearch(player.country).includes(query)
+            || normalizeSearch(playerCountryCode(player.country)).includes(query);
+          const matchesRole = !role || normalizeSearch(player.role) === role;
+          return matchesQuery && matchesRole;
+        });
+        $("#player-browser-status").textContent =
+          `${players.length} of ${catalog.player_count} players · ${catalog.mode_name}`;
+        $("#player-browser-list").innerHTML = players.length
+          ? players.map((player) => `
+              <tr>
+                <td>${escapeHtml(player.name)}</td>
+                <td aria-label="${escapeHtml(player.role)}">${escapeHtml(playerRoleCode(player.role))}</td>
+                <td aria-label="${escapeHtml(player.country)}">${escapeHtml(playerCountryCode(player.country))}</td>
+              </tr>`).join("")
+          : '<tr><td class="player-browser-empty" colspan="3">No players match your search or role filter.</td></tr>';
+      }
+
+      async function loadPlayerCategory(modeId) {
+        const mode = modeById(modeId);
+        if (!mode) return;
+        selectedPlayerCategory = modeId;
+        renderPlayerCategories();
+        $("#player-browser-search").value = "";
+        $("#player-browser-role").replaceChildren(new Option("All roles", ""));
+        $("#player-browser-status").textContent = `Loading ${mode.name} players...`;
+        $("#player-browser-list").replaceChildren();
+        const requestId = ++playerCatalogRequestId;
+        try {
+          let catalog = playerCatalogCache.get(modeId);
+          if (!catalog) {
+            const response = await fetch(`/api/catalog/${encodeURIComponent(modeId)}`);
+            if (!response.ok) throw new Error(`Server returned ${response.status}`);
+            catalog = await response.json();
+            playerCatalogCache.set(modeId, catalog);
+          }
+          if (requestId !== playerCatalogRequestId) return;
+          const roles = [...new Set(catalog.players.map((player) => player.role))].sort();
+          $("#player-browser-role").replaceChildren(
+            new Option("All roles", ""),
+            ...roles.map((role) => new Option(playerRoleCode(role), role))
+          );
+          renderPlayerCatalog();
+        } catch (error) {
+          if (requestId !== playerCatalogRequestId) return;
+          $("#player-browser-status").textContent = `Could not load players: ${error.message}`;
+        }
+      }
+
+      function openPlayerBrowser() {
+        openModal("player-browser-modal");
+        if (!config) {
+          $("#player-browser-status").textContent = "Loading player categories...";
+          return;
+        }
+        if (!selectedPlayerCategory || !playerCatalogCache.has(selectedPlayerCategory)) {
+          loadPlayerCategory(selectedPlayerCategory || config.modes[0].id);
+        } else {
+          renderPlayerCatalog();
+        }
+      }
+
       function callSocket(event, payload) {
         return new Promise((resolve) => {
           if (!socket.connected) {
@@ -995,9 +1329,6 @@
         localAdvanceDeadline = state.advance_time_left === null
           ? null
           : Date.now() + Number(state.advance_time_left) * 1000;
-        localTradeDeadline = state.trade_time_left === null
-          ? null
-          : Date.now() + Number(state.trade_time_left) * 1000;
         homeView.hidden = true;
         roomView.hidden = false;
         renderRoom();
@@ -1005,6 +1336,13 @@
       }
 
       async function leaveRoom() {
+        if (!roomState) return false;
+        const viewer = roomState.participants.find((participant) => participant.id === roomState.viewer_id);
+        const confirmMessage = viewer?.can_bid
+          ? "Leave this auction? Your team will be released, its players returned to Unsold, and you can continue later."
+          : "Leave this auction? You can return later from your dashboard.";
+        if (!confirm(confirmMessage)) return false;
+
         if (session) {
           const response = await callSocket("leave_room", session);
           if (!response.ok) {
@@ -1019,7 +1357,6 @@
         dividerDrag = null;
         localDeadline = null;
         localAdvanceDeadline = null;
-        localTradeDeadline = null;
         homeView.hidden = false;
         roomView.hidden = true;
         history.replaceState(null, "", location.pathname);
@@ -1065,6 +1402,7 @@
               continue;
             }
             const room = await response.json();
+            if (room.removed_participant_ids?.includes(saved.participant_id)) continue;
             if (room.status === "finished") continue;
             saved.mode_name = room.mode_name;
             saved.status = room.status;
@@ -1089,7 +1427,11 @@
         const response = await callSocket("reconnect_room", payload);
         if (!response.ok) {
           const message = response.error || "Could not continue this auction.";
-          if (message.includes("already ended") || message.includes("Room not found")) {
+          if (
+            message.includes("already ended")
+            || message.includes("Room not found")
+            || message.includes("removed you from this auction")
+          ) {
             removeContinueSession(saved);
           }
           showError("resume-error", message);
@@ -1132,9 +1474,10 @@
         $("#current-set").textContent = roomState.current_set || (roomState.round === "unsold" ? "Unsold round" : "—");
         $("#player-counter").textContent = `${Math.max(0, roomState.player_index + 1)} / ${roomState.player_count}`;
         const playingTeams = roomState.participants.filter((participant) => participant.can_bid).length;
-        $("#participant-count").textContent = String(playingTeams);
+        $("#participant-count").textContent = `(${playingTeams})`;
         $("#playing-squad-count").textContent = `${playingTeams} teams`;
         $("#room-code").textContent = roomState.code;
+        $("#spectator-count").textContent = `Spectators ${roomState.spectator_count}`;
       }
 
       function renderPlayer() {
@@ -1202,7 +1545,7 @@
               <span class="chip">${escapeHtml(player.auction_set)} set</span>
             </div>
             ${player.stats ? `<div class="player-country">${escapeHtml(player.stats)}</div>` : ""}
-            <div class="leading-team">${leader ? `Leading · ${escapeHtml(leader.team_name)} (${escapeHtml(leader.name)})` : "Opening bid · Base price"}</div>
+            <div class="leading-team">${leader ? `Leading · ${escapeHtml(teamDisplay(leader))} (${escapeHtml(leader.name)})` : "Opening bid · Base price"}</div>
           </div>
           <div class="stage-summary">
             <div class="stage-metric"><small>CURRENT BID</small><strong>${currentBid == null ? "—" : formatPrice(currentBid)}</strong></div>
@@ -1311,14 +1654,47 @@
         });
       }
 
+      function renderSquadCards(root, teams, showAuctionValues) {
+        root.style.setProperty("--team-count", String(Math.max(1, teams.length)));
+        root.replaceChildren();
+        teams.forEach((participant) => {
+          const percentage = Math.max(0, Math.min(100, participant.purse / roomState.mode.purse * 100));
+          const card = document.createElement("article");
+          card.className = "participant";
+          card.dataset.search = normalizeSearch([
+            participant.team_id, participant.team_name, participant.name,
+            ...participant.squad.flatMap((player) => [player.name, player.role, player.country]),
+          ].join(" "));
+          const summary = showAuctionValues
+            ? `<div class="purse-row"><span>Purse left <b>₹${Number(participant.purse).toFixed(2)} Cr</b></span><span>${participant.squad_count}/${roomState.mode.max_squad}</span></div>
+              <div class="purse-track"><div class="purse-fill" style="width:${percentage}%"></div></div>
+              <div class="squad-summary"><b>${participant.overseas_count} overseas</b></div>`
+            : `<div class="purse-row"><span>Squad <b>${participant.squad_count}/${roomState.mode.max_squad}</b></span></div>
+              <div class="squad-summary"><b>${participant.overseas_count} overseas</b></div>`;
+          card.innerHTML = `
+            <div class="participant-top">
+              <span class="team-badge">${escapeHtml(participant.team_id)}</span>
+              <span class="participant-name"><strong>${escapeHtml(teamDisplay(participant))}</strong><small>${escapeHtml(participant.name)}${participant.is_host ? " · HOST" : ""}</small></span>
+            </div>
+            ${summary}
+            <button class="control-btn view-squad" type="button" data-view-squad="${escapeHtml(participant.id)}" aria-expanded="false">View squad (${participant.squad_count})</button>
+            <div class="squad-list" data-squad-details="${escapeHtml(participant.id)}" hidden>${participant.squad.length
+              ? participant.squad.map((player) => `<div class="squad-player"><strong>${escapeHtml(player.flag)} ${escapeHtml(player.name)}</strong><small>${escapeHtml(player.role)} · ${escapeHtml(player.country)} · ${player.overseas ? "Overseas" : "Domestic"}${showAuctionValues ? ` · ${formatPrice(player.price)}` : ""}</small></div>`).join("")
+              : '<div class="squad-player">No players yet.</div>'}</div>`;
+          root.append(card);
+        });
+      }
+
       function renderParticipants() {
         const root = $("#participant-list");
         const mySquad = $("#my-squad-list");
         const viewer = roomState.participants.find((participant) => participant.id === roomState.viewer_id);
         const playingTeams = roomState.participants.filter((participant) => participant.can_bid);
         const otherTeams = playingTeams.filter((participant) => participant.id !== roomState.viewer_id);
-        root.style.setProperty("--team-count", String(Math.max(1, otherTeams.length)));
-        root.innerHTML = "";
+        renderSquadCards(root, otherTeams, true);
+        renderSquadCards($("#post-auction-participant-list"), otherTeams, false);
+        $("#post-auction-squad-count").textContent = `${otherTeams.length} teams`;
+        $("#post-auction-squads-empty").hidden = otherTeams.length > 0;
         mySquad.innerHTML = "";
         $("#room-rules").textContent = `Purse ₹${roomState.mode.purse} Cr · Squad limit ${roomState.mode.max_squad} · Overseas limit ${roomState.mode.max_overseas}.`;
         $("#my-squad-count").textContent = `${viewer?.squad_count || 0} players`;
@@ -1335,28 +1711,6 @@
         } else {
           mySquad.innerHTML = '<div class="upcoming-empty">No players in your squad yet.</div>';
         }
-        otherTeams.forEach((participant) => {
-          const percentage = Math.max(0, Math.min(100, participant.purse / roomState.mode.purse * 100));
-          const card = document.createElement("article");
-          card.className = "participant";
-          card.dataset.search = normalizeSearch([
-            participant.team_id, participant.team_name, participant.name,
-            ...participant.squad.flatMap((player) => [player.name, player.role, player.country]),
-          ].join(" "));
-          card.innerHTML = `
-            <div class="participant-top">
-              <span class="team-badge">${escapeHtml(participant.team_id)}</span>
-              <span class="participant-name"><strong>${escapeHtml(participant.team_name)}</strong><small>${escapeHtml(participant.name)}${participant.is_host ? " · HOST" : ""}</small></span>
-            </div>
-            <div class="purse-row"><span>Purse left <b>₹${Number(participant.purse).toFixed(2)} Cr</b></span><span>${participant.squad_count}/${roomState.mode.max_squad}</span></div>
-            <div class="purse-track"><div class="purse-fill" style="width:${percentage}%"></div></div>
-            <div class="squad-summary"><b>${participant.overseas_count} overseas</b></div>
-            <button class="control-btn view-squad" type="button" data-view-squad="${escapeHtml(participant.id)}" aria-expanded="false">View squad (${participant.squad_count})</button>
-            <div class="squad-list" data-squad-details="${escapeHtml(participant.id)}" hidden>${participant.squad.length
-              ? participant.squad.map((player) => `<div class="squad-player"><strong>${escapeHtml(player.flag)} ${escapeHtml(player.name)}</strong><small>${escapeHtml(player.role)} · ${escapeHtml(player.country)} · ${player.overseas ? "Overseas" : "Domestic"} · ${formatPrice(player.price)}</small></div>`).join("")
-              : '<div class="squad-player">No players yet.</div>'}</div>`;
-          root.append(card);
-        });
         $("#playing-squad-count").textContent = `${otherTeams.length} other teams`;
       }
 
@@ -1450,11 +1804,9 @@
         const viewer = roomState.participants.find((p) => p.id === roomState.viewer_id);
         const isHost = Boolean(viewer?.is_host);
         const postAuction = roomState.status === "finished";
-        $("#panel-tabs").classList.toggle("post-auction", postAuction);
-        document.querySelectorAll("[data-post-auction]").forEach((tab) => {
-          tab.hidden = !postAuction;
-        });
-        $("#host-controls").hidden = !isHost;
+        $(".room-grid").hidden = postAuction;
+        $("#post-auction-workspace").hidden = !postAuction;
+        $("#host-controls").hidden = !isHost || postAuction;
         $("#host-start").hidden = roomState.status !== "waiting";
         $("#host-unsold-start").hidden = !isHost || roomState.status !== "unsold_selection";
         $("#host-pause").hidden = !["live", "closed", "paused"].includes(roomState.status);
@@ -1477,7 +1829,7 @@
         removeTeamSelect.replaceChildren(new Option("Select a team", ""));
         removableTeams.forEach((participant) => {
           const option = new Option(
-            `${participant.team_name} · ${participant.name}`,
+            `${teamDisplay(participant)} · ${participant.name}`,
             participant.id
           );
           removeTeamSelect.add(option);
@@ -1535,7 +1887,7 @@
       }
 
       function tradePlayerDetails(player) {
-        return `${escapeHtml(player.role)} · ${escapeHtml(player.country)} · ${player.overseas ? "Overseas" : "Domestic"} · ${formatPrice(player.price)}${player.stats ? ` · ${escapeHtml(player.stats)}` : ""}`;
+        return `${escapeHtml(player.role)} · ${escapeHtml(player.country)} · ${player.overseas ? "Overseas" : "Domestic"}${player.stats ? ` · ${escapeHtml(player.stats)}` : ""}`;
       }
 
       function renderTradeChoices(root, players, prefix, selectedIds) {
@@ -1553,25 +1905,88 @@
         });
       }
 
-      function renderProposalCard(proposal, viewerId, isHost) {
+      function renderProposalCard(proposal, viewerId, allowResponse = true) {
         const incoming = proposal.target_id === viewerId;
-        const canRespond = incoming && proposal.status === "pending_response";
-        const describe = (player) => `${escapeHtml(player.flag)} ${escapeHtml(player.name)} (${escapeHtml(player.role)}, ${escapeHtml(player.country)}, ${player.overseas ? "Overseas" : "Domestic"}, ${formatPrice(player.price)}${player.stats ? `, ${escapeHtml(player.stats)}` : ""})`;
+        const canRespond = allowResponse && incoming && proposal.status === "pending_response";
+        const describe = (player) => `${escapeHtml(player.flag)} ${escapeHtml(player.name)} (${escapeHtml(player.role)}, ${escapeHtml(player.country)}, ${player.overseas ? "Overseas" : "Domestic"}${player.stats ? `, ${escapeHtml(player.stats)}` : ""})`;
         const offered = proposal.offered.map(describe).join("; ");
         const requested = proposal.requested.map(describe).join("; ");
         const reason = proposal.reason ? `<p class="trade-warning">Message: ${escapeHtml(proposal.reason)}</p>` : "";
-        const financial = proposal.financial_flags?.length
-          ? `<p class="trade-warning">Financial approval required: ${proposal.financial_flags.map((flag) => `${escapeHtml(flag.team_name)} purse would calculate to ${formatPrice(Math.abs(flag.calculated_purse))} ${flag.calculated_purse < 0 ? "below zero" : "above the limit"}`).join("; ")}</p>`
-          : "";
         const buttons = canRespond
           ? `<div class="trade-request-actions"><button class="control-btn" data-trade-action="accept" data-proposal-id="${escapeHtml(proposal.id)}">Accept</button><button class="control-btn control-danger" data-trade-action="reject" data-proposal-id="${escapeHtml(proposal.id)}">Reject</button></div>`
           : "";
         return `<article class="trade-request">
           <h4>${incoming ? "TRADE REQUEST RECEIVED" : "Trade proposal"} · ${escapeHtml(incoming ? proposal.requester_team_name : proposal.target_team_name)}</h4>
           <p>Requesting team: ${escapeHtml(proposal.requester_team_name)} · Receiving team: ${escapeHtml(proposal.target_team_name)}</p>
-          <p>Wants: ${requested || "—"}</p><p>Offers: ${offered || "—"}</p>
-          ${financial}${reason}<span class="trade-status">${escapeHtml(proposal.status.replaceAll("_", " "))}</span>${buttons}
+          <p>Wants: ${requested || "No players requested (gift)"}</p><p>Offers: ${offered || "No players offered"}</p>
+          ${reason}<span class="trade-status">${escapeHtml(proposal.status.replaceAll("_", " "))}</span>${buttons}
         </article>`;
+      }
+
+      function renderLineup() {
+        const viewer = roomState.participants.find((participant) => participant.id === roomState.viewer_id);
+        const canManage = Boolean(viewer?.can_bid);
+        const lineup = viewer?.lineup || {
+          xi_ids: [],
+          impact_player_id: null,
+          submitted: false,
+        };
+        const xiIds = new Set(lineup.xi_ids || []);
+        const squad = viewer?.squad || [];
+        const overseasCount = squad.filter((player) => xiIds.has(player.id) && player.overseas).length;
+        const isIpl = roomState.mode.domestic_rule === "India";
+        const phaseClosed = roomState.trade_status === "closed";
+        const submitted = Boolean(lineup.submitted);
+        const impactId = isIpl ? lineup.impact_player_id || "" : "";
+        $("#lineup-title").textContent = isIpl ? "BEST XI & IMPACT PLAYER" : "BEST XI";
+        $("#lineup-impact-field").hidden = !isIpl;
+        $("#post-auction-phase").textContent = phaseClosed ? "LINEUP PHASE" : "TRADE PHASE";
+        $("#lineup-count").textContent = `${xiIds.size} / 11`;
+        $("#lineup-message").textContent = !phaseClosed
+          ? "Lineup selection unlocks after the host closes or skips the trade phase."
+          : !canManage
+            ? "Spectators can view the post-auction room but cannot submit a team lineup."
+            : submitted
+              ? "Your lineup is submitted and locked."
+              : isIpl
+                ? "Select exactly 11 players and one different impact player. The XI may include up to five overseas players; the impact player is not counted toward that limit."
+                : "Select exactly 11 players from your current squad.";
+
+        const roster = $("#lineup-roster");
+        roster.replaceChildren();
+        squad.forEach((player) => {
+          const label = document.createElement("label");
+          label.className = "trade-player-option";
+          const selectionLimitReached = xiIds.size >= 11 && !xiIds.has(player.id);
+          const overseasLimitReached = isIpl && player.overseas && overseasCount >= 5 && !xiIds.has(player.id);
+          label.innerHTML = `<input type="checkbox" data-lineup-player="${escapeHtml(player.id)}" ${xiIds.has(player.id) ? "checked" : ""} ${!phaseClosed || !canManage || submitted || selectionLimitReached || overseasLimitReached ? "disabled" : ""}>
+            <span><strong>${escapeHtml(player.flag)} ${escapeHtml(player.name)}</strong><small>${escapeHtml(player.role)} · ${escapeHtml(player.country)} · ${player.overseas ? "Overseas" : "Domestic"}</small></span>`;
+          roster.append(label);
+        });
+        if (!squad.length) {
+          roster.innerHTML = '<div class="post-auction-empty">Your squad has no players to select.</div>';
+        }
+
+        const impactSelect = $("#lineup-impact-player");
+        impactSelect.replaceChildren(new Option("Select an impact player", ""));
+        if (isIpl) {
+          squad.forEach((player) => {
+            const option = new Option(`${player.name} · ${player.role} · ${player.country}`, player.id);
+            option.disabled = xiIds.has(player.id);
+            impactSelect.add(option);
+          });
+        }
+        impactSelect.value = impactId;
+        impactSelect.disabled = !isIpl || !phaseClosed || !canManage || submitted;
+        const validCount = xiIds.size === 11;
+        const hasImpact = !isIpl || Boolean(impactId && !xiIds.has(impactId));
+        const overseasValid = !isIpl || overseasCount <= 5;
+        $("#lineup-summary").textContent = isIpl
+          ? `${overseasCount} overseas in XI · ${Math.max(0, 5 - overseasCount)} overseas place${5 - overseasCount === 1 ? "" : "s"} remaining${hasImpact ? " · Impact player selected" : " · Select an impact player"}`
+          : "No impact player is used in international formats. Overseas limit does not apply.";
+        const submitButton = $("#submit-lineup");
+        submitButton.hidden = !phaseClosed || !canManage || submitted;
+        submitButton.disabled = !validCount || !hasImpact || !overseasValid;
       }
 
       function renderTradeCenter() {
@@ -1581,17 +1996,17 @@
         const hostControls = $("#host-trade-controls");
         hostControls.hidden = !isHost || roomState.status !== "finished";
         $("#host-trade-start").hidden = roomState.trade_status !== "waiting";
-        $("#trade-duration").hidden = roomState.trade_status !== "waiting";
         $("#host-trade-close").hidden = roomState.trade_status !== "open";
+        $("#host-trade-skip").hidden = roomState.trade_status !== "waiting";
         $("#host-trade-start").disabled = roomState.trade_status !== "waiting";
         const tradeStatus = $("#trade-window-status");
         tradeStatus.textContent = roomState.status !== "finished"
           ? "Trading opens after the auction."
           : roomState.trade_status === "waiting"
-            ? "The host has not opened the trade window."
+            ? "The host can open the trade window when ready or skip trading to unlock lineups."
             : roomState.trade_status === "open"
-              ? `Trade window open · ${roomState.trade_duration} minutes · ${roomState.trade_time_left ?? 0}s remaining`
-              : "Trade window closed. Squads are locked.";
+              ? "Trade window open. The host can close it when ready."
+              : "Trade window closed. Lineup selection is now available.";
 
         const builder = $("#trade-builder");
         builder.hidden = roomState.status !== "finished"
@@ -1600,11 +2015,13 @@
         const targetSelect = $("#trade-target");
         const targetId = targetSelect.value;
         targetSelect.replaceChildren();
-        const otherTeams = roomState.participants.filter((participant) => participant.id !== viewer?.id);
+        const otherTeams = roomState.participants.filter((participant) =>
+          participant.can_bid && participant.id !== viewer?.id
+        );
         otherTeams.forEach((participant) => {
           const option = document.createElement("option");
           option.value = participant.id;
-          option.textContent = `${participant.team_name} · ${participant.squad_count} players`;
+          option.textContent = `${teamDisplay(participant)} · ${participant.squad_count} players`;
           targetSelect.append(option);
         });
         if (otherTeams.some((participant) => participant.id === targetId)) targetSelect.value = targetId;
@@ -1613,6 +2030,9 @@
         const requestSelections = new Set([...$("#trade-request-list").querySelectorAll("input:checked")].map((input) => input.value));
         renderTradeChoices($("#trade-offer-list"), viewer?.squad || [], "offer-player", offerSelections);
         renderTradeChoices($("#trade-request-list"), target?.squad || [], "request-player", requestSelections);
+        $("#trade-propose").disabled = !isOwner
+          || !target
+          || (!offerSelections.size && !requestSelections.size);
 
         const proposals = roomState.trade_proposals || [];
         const incomingCount = proposals.filter((proposal) =>
@@ -1620,27 +2040,24 @@
         ).length;
         $("#trade-notification-count").textContent = incomingCount ? `·${incomingCount}` : "";
         $("#trade-request-badge").textContent = incomingCount ? `(${incomingCount} new)` : "";
+        const incomingProposals = proposals.filter((proposal) =>
+          proposal.target_id === viewer?.id && proposal.status === "pending_response"
+        );
+        $("#incoming-trade-count").textContent = `${incomingProposals.length} pending`;
+        $("#incoming-trade-proposals").innerHTML = incomingProposals.length
+          ? incomingProposals.map((proposal) => renderProposalCard(proposal, viewer?.id)).join("")
+          : '<div class="upcoming-empty">No pending proposals for your team.</div>';
         $("#trade-proposals").innerHTML = proposals.length
           ? proposals
-            .filter((proposal) => proposal.status !== "host_review" || proposal.requester_id === viewer?.id || isHost)
-            .map((proposal) => renderProposalCard(proposal, viewer?.id, isHost)).join("")
+            .map((proposal) => renderProposalCard(proposal, viewer?.id, false)).join("")
           : '<div class="upcoming-empty">No trade requests yet.</div>';
-        const hostReviews = proposals.filter((proposal) => proposal.status === "host_review");
-        $("#host-trade-review").hidden = !isHost || !hostReviews.length;
-        $("#host-trade-proposals").innerHTML = hostReviews.map((proposal) => {
-          const details = renderProposalCard(proposal, viewer?.id, true);
-          return details.replace(
-            '<span class="trade-status">',
-            `<div class="trade-request-actions"><button class="control-btn" data-trade-action="host-approve" data-proposal-id="${escapeHtml(proposal.id)}">Approve</button><button class="control-btn control-danger" data-trade-action="host-reject" data-proposal-id="${escapeHtml(proposal.id)}">Reject</button></div><span class="trade-status">`
-          );
-        }).join("");
 
         const history = roomState.trade_history || [];
         $("#trade-history-count").textContent = `${history.length} trades`;
         $("#trade-history-list").innerHTML = history.length
           ? history.slice().reverse().map((entry) => `<div class="trade-history-row">
               <strong>${escapeHtml(entry.result.toUpperCase())}</strong> · ${escapeHtml(entry.requester_team_name)} ↔ ${escapeHtml(entry.target_team_name)}<br>
-              Sent: ${entry.offered.map((player) => `${escapeHtml(player.name)} (${escapeHtml(player.role)}, ${escapeHtml(player.country)}, ${formatPrice(player.price)})`).join(", ")} · Received: ${entry.requested.map((player) => `${escapeHtml(player.name)} (${escapeHtml(player.role)}, ${escapeHtml(player.country)}, ${formatPrice(player.price)})`).join(", ")}
+              Sent: ${entry.offered.map((player) => `${escapeHtml(player.name)} (${escapeHtml(player.role)}, ${escapeHtml(player.country)})`).join(", ") || "No players"} · Received: ${entry.requested.map((player) => `${escapeHtml(player.name)} (${escapeHtml(player.role)}, ${escapeHtml(player.country)})`).join(", ") || "No players"}
               ${entry.reason ? `<br>Reason: ${escapeHtml(entry.reason)}` : ""}
             </div>`).join("")
           : '<div class="upcoming-empty">No completed trade decisions yet.</div>';
@@ -1657,6 +2074,7 @@
         if (!roomState) return;
         $("#room-mode-title").textContent = roomState.mode.name;
         renderStatus();
+        renderChatMessages();
         renderPlayer();
         renderUpcoming();
         renderUnsoldPlayers();
@@ -1664,6 +2082,7 @@
         updateArenaLayout();
         applyPlayingSearch();
         renderControls();
+        renderLineup();
         renderTradeCenter();
       }
 
@@ -1684,6 +2103,12 @@
             return option;
           }));
           loadCreateTeams();
+          renderPlayerCategories();
+          if (
+            $("#player-browser-modal").classList.contains("open")
+            && !selectedPlayerCategory
+            && config.modes.length
+          ) loadPlayerCategory(config.modes[0].id);
           const queryCode = new URLSearchParams(location.search).get("room");
           if (queryCode) $("#join-code").value = queryCode.toUpperCase();
           await refreshContinueSessions();
@@ -1715,7 +2140,11 @@
           enterRoom(response.state);
         } else {
           const message = response.error || "Could not restore your saved auction.";
-          if (message.includes("already ended") || message.includes("Room not found")) {
+          if (
+            message.includes("already ended")
+            || message.includes("Room not found")
+            || message.includes("removed you from this auction")
+          ) {
             removeContinueSession(session);
           }
           localStorage.removeItem(activeSessionKey);
@@ -1736,18 +2165,18 @@
           || data.code !== session.code
           || data.participant_id !== session.participant_id
         ) return;
+        removeContinueSession(session);
         localStorage.removeItem(activeSessionKey);
         session = null;
         roomState = null;
         localDeadline = null;
         localAdvanceDeadline = null;
-        localTradeDeadline = null;
         homeView.hidden = false;
         roomView.hidden = true;
         history.replaceState(null, "", location.pathname);
         document.title = "Pavilion | Cricket Auction";
         renderContinueGames();
-        notify("The host removed your team. Continue from the dashboard to choose an available team.");
+        notify("The host removed your team and removed the auction from your Continue list.");
       });
       socket.on("room_state", (state) => {
         if (session && state.code === session.code) {
@@ -1759,9 +2188,6 @@
           localAdvanceDeadline = state.advance_time_left === null
             ? null
             : Date.now() + Number(state.advance_time_left) * 1000;
-          localTradeDeadline = state.trade_time_left === null
-            ? null
-            : Date.now() + Number(state.trade_time_left) * 1000;
           renderRoom();
           if (state.status === "finished") {
             removeContinueSession({
@@ -1788,6 +2214,14 @@
       $("#hero-create").addEventListener("click", () => openModal("create-modal"));
       $("#hero-join").addEventListener("click", () => openModal("join-modal"));
       $("#nav-join").addEventListener("click", () => openModal("join-modal"));
+      $("#hero-browse-players").addEventListener("click", openPlayerBrowser);
+      $("#nav-browse-players").addEventListener("click", openPlayerBrowser);
+      $("#player-category-tabs").addEventListener("click", (event) => {
+        const category = event.target.closest("[data-category]");
+        if (category) loadPlayerCategory(category.dataset.category);
+      });
+      $("#player-browser-search").addEventListener("input", renderPlayerCatalog);
+      $("#player-browser-role").addEventListener("change", renderPlayerCatalog);
       $("#create-mode").addEventListener("change", loadCreateTeams);
       $("#host-spectator").addEventListener("change", () => {
         const spectator = $("#host-spectator").checked;
@@ -1834,9 +2268,9 @@
           closeModal(button.dataset.close);
         });
       });
-      document.querySelectorAll(".panel-tab").forEach((button) => {
+      document.querySelectorAll("#panel-tabs .panel-tab").forEach((button) => {
         button.addEventListener("click", () => {
-          document.querySelectorAll(".panel-tab").forEach((tab) => {
+          document.querySelectorAll("#panel-tabs .panel-tab").forEach((tab) => {
             const active = tab === button;
             tab.classList.toggle("active", active);
             tab.setAttribute("aria-selected", String(active));
@@ -1846,13 +2280,28 @@
           });
         });
       });
+      document.querySelectorAll(".post-auction-tab").forEach((button) => {
+        button.addEventListener("click", () => {
+          document.querySelectorAll(".post-auction-tab").forEach((tab) => {
+            const active = tab === button;
+            tab.classList.toggle("active", active);
+            tab.setAttribute("aria-selected", String(active));
+          });
+          $("#post-auction-workspace").querySelectorAll('[role="tabpanel"]').forEach((panel) => {
+            panel.hidden = panel.id !== button.dataset.postPanel;
+          });
+        });
+      });
       document.querySelectorAll(".modal-backdrop").forEach((backdrop) => {
         backdrop.addEventListener("click", (event) => {
           if (event.target === backdrop) backdrop.classList.remove("open");
         });
       });
       document.addEventListener("keydown", (event) => {
-        if (event.key === "Escape") document.querySelectorAll(".modal-backdrop.open").forEach((modal) => modal.classList.remove("open"));
+        if (event.key === "Escape") {
+          document.querySelectorAll(".modal-backdrop.open").forEach((modal) => modal.classList.remove("open"));
+          closeRoomChat();
+        }
       });
 
       $("#create-form").addEventListener("submit", async (event) => {
@@ -1936,32 +2385,37 @@
 
       $("#copy-invite").addEventListener("click", async () => {
         if (!roomState) return;
-        const invite = `${location.origin}${location.pathname}?room=${roomState.code}`;
-        try {
-          await navigator.clipboard.writeText(invite);
-          notify("Invite link copied to clipboard.");
-        } catch {
-          notify(`Share room code ${roomState.code} with your friends.`);
-        }
-      });
-      $("#copy-room-code").addEventListener("click", async () => {
-        if (!roomState) return;
-        const code = roomState.code;
-        const button = $("#copy-room-code");
-        try {
-          await navigator.clipboard.writeText(code);
-          button.classList.add("copied");
-          button.setAttribute("title", "Room code copied");
-          button.innerHTML = '<i class="fa-solid fa-check"></i>';
+        const roomCodeToCopy = roomState.code;
+        if (await copyTextToClipboard(roomCodeToCopy)) {
           notify("Room code copied to clipboard.");
-          setTimeout(() => {
-            button.classList.remove("copied");
-            button.setAttribute("title", "Copy room code");
-            button.innerHTML = '<i class="fa-regular fa-copy"></i>';
-          }, 1800);
-        } catch {
-          notify(`Room code: ${code}`);
+          return;
         }
+        const manualRoomCode = window.prompt("Clipboard access is unavailable. Copy this room code:", roomCodeToCopy);
+        notify(manualRoomCode === null
+          ? `Could not copy automatically. Room code: ${roomState.code}`
+          : "Copy the room code from the prompt to share the room.");
+      });
+      $("#room-chat-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (!session) return;
+        const input = $("#room-chat-input");
+        const message = input.value.trim();
+        if (!message) return;
+        const response = await callSocket("send_chat_message", {
+          ...session,
+          message,
+        });
+        if (!response.ok) notify(response.error);
+        else input.value = "";
+      });
+      $("#room-chat-toggle").addEventListener("click", () => {
+        const open = $("#room-chat-window").hidden;
+        if (open) openRoomChat();
+        else closeRoomChat();
+      });
+      $("#room-chat-close").addEventListener("click", closeRoomChat);
+      document.addEventListener("click", (event) => {
+        if (!event.target.closest(".room-chat-wrap")) closeRoomChat();
       });
       $("#leave-room").addEventListener("click", async () => {
         if (await leaveRoom()) notify("You left the room. Continue from the dashboard any time.");
@@ -1985,7 +2439,7 @@
           participant.id === $("#host-remove-team").value
         );
         if (!target || !session) return;
-        const confirmMessage = `Remove ${target.team_name} (${target.name})? Their players will return to unsold and their purse will reset. They can continue later.`;
+        const confirmMessage = `Remove ${target.team_name} (${teamDisplay(target)})? Their players will return to unsold and their purse will reset. They can continue later.`;
         if (!confirm(confirmMessage)) return;
         const response = await callSocket("room_action", {
           ...session,
@@ -2038,16 +2492,22 @@
           notify(response.error);
         }
       });
-      $("#participant-list").addEventListener("click", (event) => {
+      function toggleSquadDetails(event, root) {
         const button = event.target.closest("[data-view-squad]");
-        if (!button) return;
-        const details = $("#participant-list").querySelector(
+        if (!button || !root.contains(button)) return;
+        const details = root.querySelector(
           `[data-squad-details="${CSS.escape(button.dataset.viewSquad)}"]`
         );
         if (!details) return;
         details.hidden = !details.hidden;
         button.setAttribute("aria-expanded", String(!details.hidden));
         button.textContent = details.hidden ? "View squad" : "Hide squad";
+      }
+      $("#participant-list").addEventListener("click", (event) => {
+        toggleSquadDetails(event, $("#participant-list"));
+      });
+      $("#post-auction-participant-list").addEventListener("click", (event) => {
+        toggleSquadDetails(event, $("#post-auction-participant-list"));
       });
       $("#unsold-search").addEventListener("input", () => {
         unsoldSearchQuery = $("#unsold-search").value;
@@ -2074,13 +2534,41 @@
           requested_ids: requestedIds,
         });
         if (!response.ok) notify(response.error);
-        else notify(response.status === "host_review" ? "Trade sent to the host for financial review." : "Trade proposal sent.");
+        else notify("Trade proposal sent.");
       });
-      $("#host-trade-start").addEventListener("click", () => control("start_trade", {
-        duration_minutes: Number($("#trade-duration").value),
-      }));
+      $("#host-trade-start").addEventListener("click", () => control("start_trade"));
       $("#host-trade-close").addEventListener("click", () => control("close_trade"));
-      $("#trade-center-panel").addEventListener("click", async (event) => {
+      $("#host-trade-skip").addEventListener("click", () => control("skip_trade"));
+      $("#lineup-panel").addEventListener("change", async (event) => {
+        if (!event.target.matches("[data-lineup-player], #lineup-impact-player") || !session) return;
+        const xiIds = [...$("#lineup-roster").querySelectorAll("[data-lineup-player]:checked")]
+          .map((input) => input.dataset.lineupPlayer);
+        const impactSelect = $("#lineup-impact-player");
+        if (xiIds.includes(impactSelect.value)) impactSelect.value = "";
+        const response = await callSocket("save_lineup", {
+          ...session,
+          xi_ids: xiIds,
+          impact_player_id: impactSelect.value || null,
+          submit: false,
+        });
+        if (!response.ok) {
+          notify(response.error);
+          renderLineup();
+        }
+      });
+      $("#submit-lineup").addEventListener("click", async () => {
+        const xiIds = [...$("#lineup-roster").querySelectorAll("[data-lineup-player]:checked")]
+          .map((input) => input.dataset.lineupPlayer);
+        const response = await callSocket("save_lineup", {
+          ...session,
+          xi_ids: xiIds,
+          impact_player_id: $("#lineup-impact-player").value || null,
+          submit: true,
+        });
+        if (!response.ok) notify(response.error);
+        else notify("Lineup submitted and locked.");
+      });
+      $("#post-auction-workspace").addEventListener("click", async (event) => {
         const button = event.target.closest("[data-trade-action]");
         if (!button || !session) return;
         const action = button.dataset.tradeAction;
@@ -2097,19 +2585,6 @@
           });
           if (!response.ok) notify(response.error);
           else notify(action === "accept" ? "Trade accepted. Both squads were updated." : "Trade rejected.");
-        } else {
-          const decision = action === "host-approve" ? "approve" : "reject";
-          const reason = decision === "reject"
-            ? (prompt("Optional reason for rejecting this trade:") || "")
-            : "";
-          const response = await callSocket("host_trade_decision", {
-            ...session,
-            proposal_id: proposalId,
-            decision,
-            reason,
-          });
-          if (!response.ok) notify(response.error);
-          else notify(decision === "approve" ? "Financial exception approved; awaiting team response." : "Trade rejected by host.");
         }
       });
       $("#sound-toggle").addEventListener("click", () => {
@@ -2196,11 +2671,6 @@
           $("#timer-fill").style.width = `${Math.max(0, Math.min(1, seconds / 2)) * 100}%`;
           $("#timer-fill").classList.remove("urgent");
           $("#timer-text").classList.remove("urgent");
-        }
-        if (roomState.trade_status === "open" && localTradeDeadline !== null) {
-          const seconds = Math.max(0, (localTradeDeadline - Date.now()) / 1000);
-          $("#trade-window-status").textContent =
-            `Trade window open · ${roomState.trade_duration} minutes · ${Math.ceil(seconds)}s remaining`;
         }
       }, 100);
 

@@ -33,7 +33,6 @@ _persistence_worker_running = False
 _persistence_error_rooms = set()
 _ALLOWED_TIMERS = {2, 5, 8, 10}
 _ALLOWED_MAX_BIDS = {25.0, 30.0}
-_ALLOWED_TRADE_DURATIONS = {5, 10, 15, 20, 25}
 _MAX_UNSOLD_ROUNDS = 2
 
 
@@ -121,7 +120,7 @@ def _available_teams(room):
     taken = {
         participant["team_id"]
         for participant in room["participants"].values()
-        if participant.get("active", True)
+        if participant.get("active", True) and not participant.get("is_spectator", False)
     }
     return [
         dict(team, taken=team["id"] in taken)
@@ -160,6 +159,15 @@ def _public_participant(participant, mode, viewer_id=None):
         "squad_count": len(squad),
         "squad": squad,
         "overseas_count": sum(1 for player in squad if player["overseas"]),
+        "lineup": (
+            copy.deepcopy(participant.get("lineup", {
+                "xi_ids": [],
+                "impact_player_id": None,
+                "submitted": False,
+                "submitted_at": None,
+            }))
+            if participant["id"] == viewer_id else None
+        ),
         "is_viewer": participant["id"] == viewer_id,
         "is_host": participant["id"] == mode.get("_host_id"),
     }
@@ -224,16 +232,9 @@ def _room_state(room, viewer_id):
     ]
     visible_proposals = [
         proposal for proposal in room["trade_proposals"]
-        if viewer_is_host
-        or proposal["requester_id"] == viewer_id
-        or (
-            proposal["target_id"] == viewer_id
-            and proposal["status"] != "host_review"
-        )
+        if proposal["requester_id"] == viewer_id
+        or proposal["target_id"] == viewer_id
     ]
-    trade_remaining = None
-    if room["trade_status"] == "open" and room["trade_deadline"]:
-        trade_remaining = max(0, round(room["trade_deadline"] - time.time(), 1))
     return {
         "code": room["code"],
         "mode": {
@@ -278,11 +279,10 @@ def _room_state(room, viewer_id):
         "round": room["round"],
         "sound_event": room["sound_event"],
         "trade_status": room["trade_status"],
-        "trade_duration": room["trade_duration"],
-        "trade_time_left": trade_remaining,
         "trade_proposals": visible_proposals,
         "trade_history": room["trade_history"],
         "activity_log": room["activity_log"] if viewer_is_host else [],
+        "chat_messages": room.get("chat_messages", [])[-50:],
     }
 
 
@@ -539,13 +539,11 @@ def _make_room(mode_id, timer_seconds, host_participates, max_bid=25.0):
         "sound_event_id": 0,
         "sound_event": None,
         "trade_status": "waiting",
-        "trade_duration": None,
-        "trade_deadline": None,
-        "trade_turn_id": 0,
         "trade_proposals": [],
         "trade_history": [],
         "trade_id_counter": 0,
         "activity_log": [],
+        "chat_messages": [],
     }
 
 
@@ -569,6 +567,12 @@ def _add_participant(room, name, team, sid, is_host=False, is_spectator=False):
         "purse": mode["purse"],
         "spent": 0.0,
         "squad": [],
+        "lineup": {
+            "xi_ids": [],
+            "impact_player_id": None,
+            "submitted": False,
+            "submitted_at": None,
+        },
     }
     room["participants"][participant_id] = participant
     room["nominations"][participant_id] = []
@@ -757,6 +761,20 @@ def public_config():
     return jsonify({"modes": modes})
 
 
+@app.route("/api/catalog/<mode_id>")
+def player_catalog(mode_id):
+    mode = _mode(mode_id)
+    if not mode:
+        return jsonify({"error": "Auction category not found."}), 404
+    players = [_public_player(player, "available") for player in mode["players"]]
+    return jsonify({
+        "mode_id": mode["id"],
+        "mode_name": mode["name"],
+        "player_count": len(players),
+        "players": players,
+    })
+
+
 @app.route("/health")
 def health():
     return jsonify({"ok": True})
@@ -792,6 +810,10 @@ def room_lookup(code):
                 1 for participant in room["participants"].values()
                 if participant.get("active", True) and participant.get("is_spectator", False)
             ),
+            "removed_participant_ids": [
+                participant["id"] for participant in room["participants"].values()
+                if participant.get("removed_by_host", False)
+            ],
         })
 
 
@@ -851,6 +873,8 @@ def join_existing_room(data):
             return _ack_error("Room not found. Check the code and try again.")
         existing = _participant(room, participant_id, credential) if participant_id else None
         if existing:
+            if existing.get("removed_by_host", False):
+                return _ack_error("The host removed you from this auction.")
             if not existing.get("active", True):
                 return _ack_error("Use Continue from your dashboard and choose an available team.")
             if existing["sid"]:
@@ -869,9 +893,9 @@ def join_existing_room(data):
             return _ack_error("This auction has already ended.")
         active_participants = [
             participant for participant in room["participants"].values()
-            if participant.get("active", True)
+            if participant.get("active", True) and not participant.get("is_spectator", False)
         ]
-        if len(active_participants) >= 10 and not is_spectator:
+        if len(active_participants) >= len(MODES[room["mode_id"]]["teams"]) and not is_spectator:
             return _ack_error("This room is full (10 participants maximum).")
         if is_spectator:
             participant, credential = _add_participant(
@@ -896,33 +920,46 @@ def reconnect_room(data):
         room, participant, error = _get_room_action(data, allow_inactive=True)
         if error:
             return error
+        if participant.get("removed_by_host", False):
+            return _ack_error("The host removed you from this auction.")
         if not participant.get("active", True):
             if room["status"] == "finished":
                 return _ack_error("This auction has already ended.")
-            team_id = str(data.get("team_id", ""))
-            if not team_id:
-                return {
-                    "ok": True,
-                    "code": room["code"],
-                    "needs_team": True,
-                    "teams": _available_teams(room),
-                    "state": _room_state(room, participant["id"]),
-                }
-            team = _team(room["mode_id"], team_id)
-            if not team:
-                return _ack_error("Choose a valid team.")
-            if any(
-                other.get("active", True) and other["team_id"] == team_id
-                for other in room["participants"].values()
-                if other["id"] != participant["id"]
-            ):
-                return _ack_error("That team has already been selected in this room.")
-            participant.update({
-                "team_id": team["id"],
-                "team_name": team["name"],
-                "team_country": team["country"],
-                "active": True,
-            })
+            if participant.get("is_spectator", False):
+                if data.get("team_id"):
+                    return _ack_error("Spectators cannot join a team.")
+                participant["active"] = True
+            else:
+                team_id = str(data.get("team_id", ""))
+                if not team_id:
+                    return {
+                        "ok": True,
+                        "code": room["code"],
+                        "needs_team": True,
+                        "teams": _available_teams(room),
+                        "state": _room_state(room, participant["id"]),
+                    }
+                team = _team(room["mode_id"], team_id)
+                if not team:
+                    return _ack_error("Choose a valid team.")
+                if any(
+                    other.get("active", True)
+                    and not other.get("is_spectator", False)
+                    and other["team_id"] == team_id
+                    for other in room["participants"].values()
+                    if other["id"] != participant["id"]
+                ):
+                    return _ack_error("That team has already been selected in this room.")
+                participant.update({
+                    "team_id": team["id"],
+                    "team_name": team["name"],
+                    "team_country": team["country"],
+                    "is_spectator": False,
+                    "can_bid": True,
+                    "active": True,
+                })
+                if participant["id"] == room["host_id"]:
+                    room["host_participates"] = True
         if participant["sid"]:
             leave_room(room["code"], sid=participant["sid"])
         participant["sid"] = request.sid
@@ -1002,7 +1039,6 @@ def _trade_player_snapshot(player):
         "country": player["country"],
         "flag": player["flag"],
         "role": player["role"],
-        "price": round(float(player["price"]), 2),
         "overseas": bool(player["overseas"]),
         "stats": player.get("stats", ""),
         "batting_position": player.get("batting_position", ""),
@@ -1019,8 +1055,8 @@ def _evaluate_trade(room, requester, target, offered_ids, requested_ids):
         return None, "Choose another team's squad."
     if not isinstance(offered_ids, list) or not isinstance(requested_ids, list):
         return None, "Select players to offer and request."
-    if not offered_ids or not requested_ids:
-        return None, "A trade must include at least one player from each team."
+    if not offered_ids and not requested_ids:
+        return None, "A trade must include at least one player."
     if not all(isinstance(player_id, str) for player_id in offered_ids + requested_ids):
         return None, "Select valid players for the trade."
     if len(set(offered_ids)) != len(offered_ids) or len(set(requested_ids)) != len(requested_ids):
@@ -1062,40 +1098,14 @@ def _evaluate_trade(room, requester, target, offered_ids, requested_ids):
         if overseas_count > mode["max_overseas"]:
             return None, f"{team['team_name']} would exceed the overseas-player limit."
 
-    purse_cap = float(mode["purse"])
-    requester_raw = round(purse_cap - sum(float(p["price"]) for p in new_requester), 2)
-    target_raw = round(purse_cap - sum(float(p["price"]) for p in new_target), 2)
-    financial_flags = []
-    for team, raw_purse in ((requester, requester_raw), (target, target_raw)):
-        if raw_purse < 0:
-            financial_flags.append({
-                "team_id": team["id"],
-                "team_name": team["team_name"],
-                "calculated_purse": raw_purse,
-                "reason": "purse_below_zero",
-            })
-        elif raw_purse > purse_cap:
-            financial_flags.append({
-                "team_id": team["id"],
-                "team_name": team["team_name"],
-                "calculated_purse": raw_purse,
-                "reason": "purse_over_limit",
-            })
     return {
         "requester_squad": new_requester,
         "target_squad": new_target,
-        "requester_purse": min(purse_cap, max(0.0, requester_raw)),
-        "target_purse": min(purse_cap, max(0.0, target_raw)),
-        "requester_raw_purse": requester_raw,
-        "target_raw_purse": target_raw,
-        "financial_flags": financial_flags,
     }, None
 
 
 def _close_trade_window(room, actor):
     room["trade_status"] = "closed"
-    room["trade_deadline"] = None
-    room["trade_turn_id"] += 1
     for proposal in room["trade_proposals"]:
         if proposal["status"] in {"host_review", "pending_response"}:
             proposal["status"] = "expired"
@@ -1103,23 +1113,6 @@ def _close_trade_window(room, actor):
             proposal["updated_at"] = datetime.now(timezone.utc).isoformat()
             _record_trade_history(room, proposal, "expired", proposal["reason"])
     _record_activity(room, actor, "trade_window_closed")
-
-
-def _trade_timer_worker(code, turn_id):
-    while True:
-        socketio.sleep(0.5)
-        with _rooms_lock:
-            room = _rooms.get(code)
-            if (
-                not room or room["trade_turn_id"] != turn_id
-                or room["trade_status"] != "open"
-            ):
-                return
-            if room["trade_deadline"] and room["trade_deadline"] <= time.time():
-                _close_trade_window(room, "system")
-                if not _broadcast(room):
-                    return
-                return
 
 
 @socketio.on("room_action")
@@ -1133,7 +1126,7 @@ def room_action(data):
             return error
         host_only = {
             "start", "pause", "end", "start_unsold_round",
-            "start_trade", "close_trade", "set_timer", "remove_team",
+            "start_trade", "close_trade", "skip_trade", "set_timer", "remove_team",
         }
         if action in host_only and not _is_host(room, participant):
             return _ack_error("Only the auction host can do that.")
@@ -1246,6 +1239,7 @@ def room_action(data):
             target_team_id = target.get("team_id")
             target_team_name = target.get("team_name")
             released_player_ids = _release_participant(room, target)
+            target["removed_by_host"] = True
             if target_sid:
                 socketio.emit(
                     "removed_from_room",
@@ -1296,33 +1290,51 @@ def room_action(data):
             )
             _advance(room)
         elif action == "start_trade":
-            try:
-                duration = int(data.get("duration_minutes"))
-            except (TypeError, ValueError):
-                duration = None
             if room["status"] != "finished":
                 return _ack_error("Trading starts after the auction is complete.")
             if room["trade_status"] != "waiting":
                 return _ack_error("The trade window has already been opened or closed.")
-            if isinstance(duration, bool) or duration not in _ALLOWED_TRADE_DURATIONS:
-                return _ack_error("Choose a trade duration from 5 to 25 minutes.")
             room["trade_status"] = "open"
-            room["trade_duration"] = duration
-            room["trade_deadline"] = time.time() + duration * 60
-            room["trade_turn_id"] += 1
-            socketio.start_background_task(
-                _trade_timer_worker, room["code"], room["trade_turn_id"]
-            )
-            _record_activity(
-                room, participant["name"], "trade_window_opened",
-                {"duration_minutes": duration},
-            )
+            _record_activity(room, participant["name"], "trade_window_opened")
         elif action == "close_trade":
             if room["trade_status"] != "open":
                 return _ack_error("The trade window is not open.")
             _close_trade_window(room, participant["name"])
+        elif action == "skip_trade":
+            if room["status"] != "finished":
+                return _ack_error("Trading can only be skipped after the auction ends.")
+            if room["trade_status"] != "waiting":
+                return _ack_error("The trade phase has already started or closed.")
+            room["trade_status"] = "closed"
+            _record_activity(room, participant["name"], "trade_phase_skipped")
         else:
             return _ack_error("Unknown auction control.")
+        _broadcast(room)
+        return {"ok": True}
+
+
+@socketio.on("send_chat_message")
+@_persist_socket_event
+def send_chat_message(data):
+    data = data or {}
+    with _rooms_lock:
+        room, participant, error = _get_room_action(data)
+        if error:
+            return error
+        message = str(data.get("message", "")).strip()
+        if not message:
+            return _ack_error("Enter a message.")
+        message = message[:160]
+        chat_messages = room.setdefault("chat_messages", [])
+        chat_messages.append({
+            "id": secrets.token_hex(8),
+            "participant_id": participant["id"],
+            "name": participant["name"],
+            "team_name": participant["team_name"] or "Spectator",
+            "message": message,
+        })
+        if len(chat_messages) > 50:
+            del chat_messages[:-50]
         _broadcast(room)
         return {"ok": True}
 
@@ -1454,15 +1466,12 @@ def propose_trade(data):
         room, requester, error = _get_room_action(data)
         if error:
             return error
-        if room["trade_status"] != "open" or room["trade_deadline"] <= time.time():
-            if room["trade_status"] == "open":
-                _close_trade_window(room, "system")
-                _broadcast(room)
+        if room["trade_status"] != "open":
             return _ack_error("The trade window is not open.")
         if not requester["can_bid"]:
             return _ack_error("Only a team owner can propose trades.")
         target = room["participants"].get(str(data.get("target_id", "")))
-        if not target:
+        if not target or not target.get("can_bid"):
             return _ack_error("Choose a valid team to trade with.")
         offered_ids = data.get("offered_ids")
         requested_ids = data.get("requested_ids")
@@ -1498,9 +1507,7 @@ def propose_trade(data):
                 _trade_player_snapshot(target_players[player_id])
                 for player_id in requested_ids
             ],
-            "status": "host_review" if outcome["financial_flags"] else "pending_response",
-            "host_approved": False,
-            "financial_flags": outcome["financial_flags"],
+            "status": "pending_response",
             "reason": None,
             "created_at": datetime.now(timezone.utc).isoformat(),
             "updated_at": datetime.now(timezone.utc).isoformat(),
@@ -1514,69 +1521,9 @@ def propose_trade(data):
         return {"ok": True, "proposal_id": proposal["id"], "status": proposal["status"]}
 
 
-@socketio.on("host_trade_decision")
-@_persist_socket_event
-def host_trade_decision(data):
-    data = data or {}
-    with _rooms_lock:
-        room, host, error = _get_room_action(data)
-        if error:
-            return error
-        if not _is_host(room, host):
-            return _ack_error("Only the host can approve exceptional financial trades.")
-        proposal = next(
-            (item for item in room["trade_proposals"] if item["id"] == str(data.get("proposal_id"))),
-            None,
-        )
-        if not proposal or proposal["status"] != "host_review":
-            return _ack_error("That proposal is not waiting for host review.")
-        if room["trade_status"] != "open" or room["trade_deadline"] <= time.time():
-            return _ack_error("The trade window is no longer open.")
-        decision = data.get("decision")
-        if decision == "reject":
-            proposal["status"] = "rejected"
-            proposal["reason"] = str(data.get("reason", "")).strip()[:240] or "Rejected by the host."
-            _record_trade_history(room, proposal, "rejected", proposal["reason"])
-            _record_activity(
-                room, host["name"], "financial_trade_rejected",
-                {"proposal_id": proposal["id"], "reason": proposal["reason"]},
-            )
-        elif decision == "approve":
-            requester = room["participants"].get(proposal["requester_id"])
-            target = room["participants"].get(proposal["target_id"])
-            outcome, validation_error = _evaluate_trade(
-                room,
-                requester,
-                target,
-                [player["id"] for player in proposal["offered"]],
-                [player["id"] for player in proposal["requested"]],
-            )
-            if validation_error:
-                proposal["status"] = "invalid"
-                proposal["reason"] = validation_error
-                _record_activity(
-                    room, "system", "trade_invalidated",
-                    {"proposal_id": proposal["id"], "reason": validation_error},
-                )
-                _broadcast(room)
-                return _ack_error(f"TRADE INVALID: {validation_error}")
-            proposal["host_approved"] = True
-            proposal["financial_flags"] = outcome["financial_flags"]
-            proposal["approved_financial_flags"] = outcome["financial_flags"]
-            proposal["status"] = "pending_response"
-            proposal["updated_at"] = datetime.now(timezone.utc).isoformat()
-            _record_activity(
-                room, host["name"], "financial_trade_approved",
-                {"proposal_id": proposal["id"]},
-            )
-        else:
-            return _ack_error("Choose approve or reject.")
-        proposal["updated_at"] = datetime.now(timezone.utc).isoformat()
-        _broadcast(room)
-        return {"ok": True}
-
-
 def _record_trade_history(room, proposal, result, reason=None):
+    if result != "accepted":
+        return
     room["trade_history"].append({
         "proposal_id": proposal["id"],
         "requester_team_id": proposal["requester_team_id"],
@@ -1600,10 +1547,7 @@ def respond_trade(data):
         room, participant, error = _get_room_action(data)
         if error:
             return error
-        if room["trade_status"] != "open" or room["trade_deadline"] <= time.time():
-            if room["trade_status"] == "open":
-                _close_trade_window(room, "system")
-                _broadcast(room)
+        if room["trade_status"] != "open":
             return _ack_error("The trade window is closed.")
         proposal = next(
             (item for item in room["trade_proposals"] if item["id"] == str(data.get("proposal_id"))),
@@ -1649,38 +1593,94 @@ def respond_trade(data):
             )
             _broadcast(room)
             return _ack_error(f"TRADE INVALID: {validation_error}")
-        if outcome["financial_flags"] and not proposal["host_approved"]:
-            proposal["status"] = "host_review"
-            proposal["financial_flags"] = outcome["financial_flags"]
-            proposal["updated_at"] = datetime.now(timezone.utc).isoformat()
-            _broadcast(room)
-            return _ack_error("This trade needs host approval because of its financial impact.")
-        if proposal["host_approved"] and (
-            outcome["financial_flags"] != proposal.get("approved_financial_flags", [])
-        ):
-            proposal["status"] = "host_review"
-            proposal["host_approved"] = False
-            proposal["financial_flags"] = outcome["financial_flags"]
-            proposal["updated_at"] = datetime.now(timezone.utc).isoformat()
-            _broadcast(room)
-            return _ack_error("The team finances changed; this trade needs fresh host approval.")
-
         requester["squad"] = outcome["requester_squad"]
         target["squad"] = outcome["target_squad"]
-        requester["purse"] = outcome["requester_purse"]
-        target["purse"] = outcome["target_purse"]
-        requester["spent"] = round(
-            sum(float(player["price"]) for player in requester["squad"]), 2
-        )
-        target["spent"] = round(
-            sum(float(player["price"]) for player in target["squad"]), 2
-        )
         proposal["status"] = "accepted"
         proposal["updated_at"] = datetime.now(timezone.utc).isoformat()
         _record_trade_history(room, proposal, "accepted")
         _record_activity(
             room, participant["name"], "trade_accepted",
             {"proposal_id": proposal["id"]},
+        )
+        _broadcast(room)
+        return {"ok": True}
+
+
+def _validate_lineup(room, participant, xi_ids, impact_player_id, submit):
+    is_ipl = MODES[room["mode_id"]]["domestic_rule"] == "India"
+    if not isinstance(xi_ids, list) or not all(isinstance(player_id, str) for player_id in xi_ids):
+        return None, "Select valid players for your XI."
+    if len(xi_ids) > 11:
+        return None, "Your XI can contain no more than 11 players."
+    if len(set(xi_ids)) != len(xi_ids):
+        return None, "A player can only appear once in your XI."
+    if not is_ipl and impact_player_id is not None:
+        return None, "Impact players are not used in international formats."
+    if impact_player_id is not None and not isinstance(impact_player_id, str):
+        return None, "Select a valid impact player."
+
+    squad = {player["id"]: player for player in participant["squad"]}
+    if any(player_id not in squad for player_id in xi_ids):
+        return None, "Every XI player must belong to your current squad."
+    if impact_player_id and impact_player_id not in squad:
+        return None, "The impact player must belong to your current squad."
+    if impact_player_id and impact_player_id in xi_ids:
+        return None, "The impact player must be different from your XI."
+    if submit:
+        if len(xi_ids) != 11:
+            return None, "Select exactly 11 players before submitting your lineup."
+        if is_ipl and not impact_player_id:
+            return None, "Select one impact player before submitting your lineup."
+        if is_ipl:
+            overseas_count = sum(1 for player_id in xi_ids if squad[player_id]["overseas"])
+            if overseas_count > 5:
+                return None, "An IPL XI can have no more than five overseas players."
+    return {"xi_ids": list(xi_ids), "impact_player_id": impact_player_id}, None
+
+
+@socketio.on("save_lineup")
+@_persist_socket_event
+def save_lineup(data):
+    data = data or {}
+    with _rooms_lock:
+        room, participant, error = _get_room_action(data)
+        if error:
+            return error
+        if room["status"] != "finished":
+            return _ack_error("Lineups are available after the auction ends.")
+        if room["trade_status"] != "closed":
+            return _ack_error("Close or skip the trade phase before creating lineups.")
+        if not participant["can_bid"]:
+            return _ack_error("Only a playing team can create a lineup.")
+        if (participant.get("lineup") or {}).get("submitted"):
+            return _ack_error("Your submitted lineup is locked.")
+
+        impact_player_id = data.get("impact_player_id")
+        if impact_player_id == "":
+            impact_player_id = None
+        submit = data.get("submit") is True
+        lineup, validation_error = _validate_lineup(
+            room,
+            participant,
+            data.get("xi_ids"),
+            impact_player_id,
+            submit,
+        )
+        if validation_error:
+            return _ack_error(validation_error)
+
+        participant["lineup"] = {
+            **lineup,
+            "submitted": submit,
+            "submitted_at": (
+                datetime.now(timezone.utc).isoformat() if submit else None
+            ),
+        }
+        _record_activity(
+            room,
+            participant["name"],
+            "lineup_submitted" if submit else "lineup_updated",
+            {"xi_count": len(lineup["xi_ids"])},
         )
         _broadcast(room)
         return {"ok": True}
@@ -1722,10 +1722,22 @@ def _restore_persisted_rooms():
             )
             for participant in room["participants"].values():
                 participant.setdefault("active", True)
+                participant.setdefault("lineup", {
+                    "xi_ids": [],
+                    "impact_player_id": None,
+                    "submitted": False,
+                    "submitted_at": None,
+                })
                 participant["credential"] = participant.pop("credential_hash")
                 participant["_credential_hashed"] = True
                 participant["sid"] = None
                 participant["online"] = False
+            for proposal in room.get("trade_proposals", []):
+                if proposal.get("status") == "host_review":
+                    proposal["status"] = "pending_response"
+                    proposal.pop("financial_flags", None)
+                    proposal.pop("host_approved", None)
+                    proposal.pop("approved_financial_flags", None)
             _rooms[code] = room
             _durable_rooms[code] = copy.deepcopy(room)
 
@@ -1737,10 +1749,6 @@ def _restore_persisted_rooms():
             elif room["status"] == "closed" and room["advance_deadline"]:
                 socketio.start_background_task(
                     _auto_advance_worker, room["code"], room["turn_id"]
-                )
-            if room["trade_status"] == "open" and room["trade_deadline"]:
-                socketio.start_background_task(
-                    _trade_timer_worker, room["code"], room["trade_turn_id"]
                 )
 
 

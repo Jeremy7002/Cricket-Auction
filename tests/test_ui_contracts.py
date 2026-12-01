@@ -20,30 +20,74 @@ def test_dashboard_and_arena_expose_continue_and_requested_host_controls():
         "room-divider",
         "auction-main",
         "side-panel",
-        "copy-room-code",
+        "room-chat-form",
+        "room-chat-input",
+        "room-chat-window",
+        "room-chat-toggle",
         "my-squad-panel",
         "squads-panel",
         "unsold-panel",
         "unsold-search",
         "unsold-role-filter",
+        "post-auction-participant-list",
+        "post-auction-squad-count",
+        "post-auction-squads-empty",
         "playing-search",
         "join-spectator",
         "host-spectator",
+        "spectator-count",
+        "hero-browse-players",
+        "nav-browse-players",
+        "player-browser-modal",
+        "player-category-tabs",
+        "player-browser-search",
+        "player-browser-role",
+        "player-browser-list",
     ):
         assert f'id="{element_id}"' in html
+    assert 'id="leave-room" type="button"' in html
+    assert '<i class="fa-solid fa-arrow-right-from-bracket"></i> Leave</button>' in html
+    assert 'if (!confirm(confirmMessage)) return false;' in html
+    assert 'Your team will be released, its players returned to Unsold' in html
+    assert 'class="player-browser-table"' in html
+    assert '>Teams <span class="tab-count" id="participant-count">(0)</span>' in html
+    assert '$("#participant-count").textContent = `(${playingTeams})`;' in html
     assert "Restart bid" not in html
     assert 'id="host-remove-player"' not in html
 
 
-def test_trade_tabs_are_post_auction_only_and_arena_keeps_minimum_width():
+def test_post_auction_workspace_and_lineup_controls_are_present():
     response = server.app.test_client().get("/")
     html = response.get_data(as_text=True)
-    trade_tab = re.search(r'<button class="panel-tab" id="trade-tab"[^>]*>', html).group()
-    history_tab = re.search(r'<button class="panel-tab" id="history-tab"[^>]*>', html).group()
-    assert "data-post-auction" in trade_tab and "hidden" in trade_tab
-    assert "data-post-auction" in history_tab and "hidden" in history_tab
+    trade_tab = re.search(r'<button class="post-auction-tab active" id="trade-tab"[^>]*>', html).group()
+    history_tab = re.search(r'<button class="post-auction-tab" id="history-tab"[^>]*>', html).group()
+    assert 'data-post-panel="trade-center-panel"' in trade_tab
+    assert 'data-post-panel="trade-history-panel"' in history_tab
+    assert 'id="post-auction-workspace" class="post-auction-workspace" hidden' in html
+    assert 'id="lineup-roster"' in html
+    assert 'id="lineup-impact-player"' in html
+    assert 'id="lineup-impact-field"' in html
+    assert 'id="submit-lineup"' in html
+    assert 'id="incoming-trade-proposals"' in html
+    assert 'id="incoming-trade-count"' in html
+    assert 'const incomingProposals = proposals.filter((proposal) =>' in html
+    assert '$("#post-auction-workspace").addEventListener("click"' in html
+    assert '$("#lineup-impact-field").hidden = !isIpl;' in html
+    assert '"Select exactly 11 players from your current squad."' in html
+    assert 'renderSquadCards($("#post-auction-participant-list"), otherTeams, false);' in html
+    assert 'post-auction-participant-list").addEventListener("click"' in html
     assert 'const postAuction = roomState.status === "finished";' in html
-    assert "tab.hidden = !postAuction;" in html
+    assert '$("#post-auction-workspace").hidden = !postAuction;' in html
+    assert 'callSocket("save_lineup"' in html
+    assert 'control("skip_trade")' in html
+    assert 'id="host-trade-start"' in html and 'id="host-trade-close"' in html
+    assert 'id="host-trade-skip"' in html
+    assert 'id="trade-duration"' not in html
+    assert 'localTradeDeadline' not in html
+    assert 'control("start_trade")' in html
+    assert "The host can close it when ready." in html
+    assert "up to five overseas players" in html
+    assert "No players requested (gift)" in html
     assert "--auction-main-min: 465px;" in html
     assert "--side-panel-min: 390px;" in html
     assert "list.classList.toggle(\"participant-grid\", sideWidth >= 640 && otherTeams >= 5);" in html
@@ -66,6 +110,14 @@ def test_trade_tabs_are_post_auction_only_and_arena_keeps_minimum_width():
     assert "function applyPlayingSearch()" in html
     assert "player.role === unsoldRoleFilter" in html
     assert 'Join as a spectator' in html
+    assert "claim_team" not in html
+    assert 'class="player-browser-card"' not in html
+    assert 'class="player-browser-price"' not in html
+    assert "playerRoleCode(player.role)" in html
+    assert "playerCountryCode(player.country)" in html
+    assert 'fetch(`/api/catalog/${encodeURIComponent(modeId)}`)' in html
+    assert "room.removed_participant_ids?.includes(saved.participant_id)" in html
+    assert 'removeContinueSession(session);' in html
     assert 'return "Spectator"' in html
     assert 'return "Squad full"' in html
     assert 'return "Overseas full"' in html
@@ -80,4 +132,16 @@ def test_trade_tabs_are_post_auction_only_and_arena_keeps_minimum_width():
     bidding_bar = html[bidding_start:bidding_end]
     assert 'id="timer-text"' not in bidding_bar
     assert 'class="stage-metric stage-timer"' in html
-    assert 'font: 800 clamp(25px, 2.4vw, 38px)' in html
+    assert 'font: 800 clamp(30px, 2.7vw, 42px)' in html
+
+
+def test_room_invite_has_clipboard_fallback():
+    response = server.app.test_client().get("/")
+    html = response.get_data(as_text=True)
+    assert 'async function copyTextToClipboard(text)' in html
+    assert 'window.isSecureContext && navigator.clipboard?.writeText' in html
+    assert 'document.execCommand("copy")' in html
+    assert 'const roomCodeToCopy = roomState.code;' in html
+    assert 'copyTextToClipboard(roomCodeToCopy)' in html
+    assert 'window.prompt("Clipboard access is unavailable. Copy this room code:", roomCodeToCopy)' in html
+    assert "Invite link copied to clipboard." not in html

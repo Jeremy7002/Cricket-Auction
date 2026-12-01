@@ -79,6 +79,74 @@ def test_spectator_can_view_but_cannot_bid(socket_clients):
     assert "observing" in denied["error"].lower()
 
 
+def test_spectator_remains_spectator_after_leaving_and_resuming(socket_clients):
+    host = socket_clients()
+    spectator_client = socket_clients()
+    created = create_room(host)
+    spectator = join_spectator(spectator_client, created["code"], "Viewer")
+
+    left = spectator_client.emit(
+        "leave_room",
+        auth_payload(created, spectator),
+        callback=True,
+    )
+    assert left["ok"]
+
+    denied = spectator_client.emit(
+        "reconnect_room",
+        auth_payload(created, spectator, team_id="MI"),
+        callback=True,
+    )
+    assert not denied["ok"]
+    assert "Spectators cannot join a team." in denied["error"]
+
+    resumed = spectator_client.emit(
+        "reconnect_room", auth_payload(created, spectator), callback=True
+    )
+    assert resumed["ok"]
+    participant = next(
+        item for item in resumed["state"]["participants"]
+        if item["id"] == spectator["participant_id"]
+    )
+    assert participant["team_id"] is None
+    assert participant["is_spectator"] is True
+    assert participant["can_bid"] is False
+    assert resumed["state"]["spectator_count"] == 1
+
+
+def test_spectators_do_not_take_team_capacity(socket_clients):
+    host = socket_clients()
+    created = create_room(host)
+    spectators = [socket_clients() for _ in range(10)]
+    for index, client in enumerate(spectators):
+        joined = join_spectator(client, created["code"], f"Viewer {index}")
+        assert joined["ok"]
+
+    guest = socket_clients()
+    joined = join_room(guest, created["code"], "Guest", "MI")
+    assert joined["ok"]
+
+
+def test_members_and_spectators_can_send_room_chat(socket_clients):
+    host = socket_clients()
+    spectator_client = socket_clients()
+    created = create_room(host)
+    spectator = join_spectator(spectator_client, created["code"], "Viewer")
+
+    sent = spectator_client.emit(
+        "send_chat_message",
+        auth_payload(created, spectator, message="Ready to watch"),
+        callback=True,
+    )
+    assert sent["ok"]
+    with server._rooms_lock:
+        room = server._rooms[created["code"]]
+        message = room["chat_messages"][-1]
+        state = server._room_state(room, spectator["participant_id"])
+    assert message["message"] == "Ready to watch"
+    assert state["chat_messages"][-1]["message"] == "Ready to watch"
+
+
 def test_host_can_change_live_bid_timer_and_non_host_cannot(socket_clients):
     host = socket_clients()
     guest = socket_clients()
@@ -178,6 +246,7 @@ def test_host_can_remove_a_team_and_release_its_players(socket_clients):
         room = server._rooms[created["code"]]
         removed_participant = room["participants"][joined["participant_id"]]
         assert removed_participant["active"] is False
+        assert removed_participant["removed_by_host"] is True
         assert removed_participant["team_id"] is None
         assert removed_participant["squad"] == []
         assert removed_participant["purse"] == 120
@@ -195,17 +264,30 @@ def test_host_can_remove_a_team_and_release_its_players(socket_clients):
 
     lookup = server.app.test_client().get(f"/api/rooms/{created['code']}").json
     assert next(team for team in lookup["teams"] if team["id"] == "MI")["taken"] is False
+    assert joined["participant_id"] in lookup["removed_participant_ids"]
     assert any(event["name"] == "removed_from_room" for event in guest.get_received())
 
     resumed = guest.emit(
         "reconnect_room", auth_payload(created, joined), callback=True
     )
-    assert resumed["ok"]
-    assert resumed["needs_team"] is True
-    resumed = guest.emit(
-        "reconnect_room",
-        auth_payload(created, joined, team_id="MI"),
+    assert not resumed["ok"]
+    assert "removed you from this auction" in resumed["error"]
+
+
+def test_offline_removed_team_is_marked_for_continue_list_cleanup(socket_clients):
+    host = socket_clients()
+    guest = socket_clients()
+    created = create_room(host)
+    joined = join_room(guest, created["code"], "Guest", "MI")
+    assert joined["ok"]
+
+    guest.disconnect()
+    removed = host.emit(
+        "room_action",
+        auth_payload(created, action="remove_team", target_id=joined["participant_id"]),
         callback=True,
     )
-    assert resumed["ok"]
-    assert resumed["state"]["participants"][-1]["team_id"] == "MI"
+
+    assert removed["ok"]
+    lookup = server.app.test_client().get(f"/api/rooms/{created['code']}").json
+    assert joined["participant_id"] in lookup["removed_participant_ids"]
