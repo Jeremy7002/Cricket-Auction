@@ -76,7 +76,14 @@ def test_post_auction_workspace_and_lineup_controls_are_present():
     assert '$("#post-auction-workspace").addEventListener("click"' in html
     assert '$("#lineup-impact-field").hidden = !isIpl;' in html
     assert '"Select exactly 11 players from your current squad."' in html
-    assert 'renderSquadCards($("#post-auction-participant-list"), otherTeams, false);' in html
+    assert 'renderSquadCards($("#post-auction-participant-list"), otherTeams, false, true);' in html
+    assert "const lockedLineup = showLockedLineup && participant.lineup?.submitted;" in html
+    assert 'View Playing XI (${lineupCount})' in html
+    assert '.map((playerId) => participant.squad.find((player) => player.id === playerId))' in html
+    assert 'id="squad-modal" role="dialog" aria-modal="true"' in html
+    assert 'function openTeamSquad(participantId)' in html
+    assert 'openModal("squad-modal");' in html
+    assert 'openTeamSquad(button.dataset.viewSquad);' in html
     assert 'post-auction-participant-list").addEventListener("click"' in html
     assert 'const postAuction = roomState.status === "finished";' in html
     assert '$("#post-auction-workspace").hidden = !postAuction;' in html
@@ -150,3 +157,24 @@ def test_room_invite_has_clipboard_fallback():
     assert 'copyTextToClipboard(roomCodeToCopy)' in html
     assert 'window.prompt("Clipboard access is unavailable. Copy this room code:", roomCodeToCopy)' in html
     assert "Invite link copied to clipboard." not in html
+
+
+def test_arena_uses_current_divider_without_stale_panel_resizer_calls():
+    response = server.app.test_client().get("/")
+    html = response.get_data(as_text=True)
+    assert 'id="room-divider"' in html
+    assert 'id="panel-resizer"' not in html
+    assert "initializePanelResizer();" not in html
+    assert "setPanelWidth(" not in html
+
+
+def test_bid_updates_only_rerender_the_player_and_bid_controls():
+    response = server.app.test_client().get("/")
+    html = response.get_data(as_text=True)
+    handler = html.split('socket.on("bid_update", (update) => {', 1)[1].split(
+        "});", 1
+    )[0]
+    assert "roomState = { ...roomState, ...update };" in handler
+    assert "renderPlayer();" in handler
+    assert "renderControls();" in handler
+    assert "renderRoom();" not in handler

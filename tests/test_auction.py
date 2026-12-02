@@ -1062,6 +1062,19 @@ class AuctionRoomTests(unittest.TestCase):
             "action": "skip_trade",
         }, callback=True)
         self.assertTrue(skipped["ok"])
+        draft = self.host.emit("save_lineup", {
+            **payload,
+            "xi_ids": [player["id"] for player in participant["squad"][:11]],
+            "impact_player_id": participant["squad"][11]["id"],
+            "submit": False,
+        }, callback=True)
+        self.assertTrue(draft["ok"])
+        with server._rooms_lock:
+            draft_view = server._room_state(
+                server._rooms[created["code"]], "not-the-viewer"
+            )
+        self.assertIsNone(draft_view["participants"][0]["lineup"])
+
         short_lineup = self.host.emit("save_lineup", {
             **payload,
             "xi_ids": [player["id"] for player in participant["squad"][:10]],
@@ -1096,7 +1109,7 @@ class AuctionRoomTests(unittest.TestCase):
                 lineup,
             )
             other_state = server._room_state(room, "not-the-viewer")
-            self.assertIsNone(other_state["participants"][0]["lineup"])
+            self.assertEqual(other_state["participants"][0]["lineup"], lineup)
 
         locked = self.host.emit("save_lineup", {
             **payload,
