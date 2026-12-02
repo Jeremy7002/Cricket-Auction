@@ -10,6 +10,8 @@ def test_dashboard_and_arena_expose_continue_and_requested_host_controls():
     for element_id in (
         "continue-section",
         "continue-list",
+        "post-auction-section",
+        "post-auction-list",
         "continue-toggle",
         "resume-modal",
         "host-timer",
@@ -108,6 +110,9 @@ def test_post_auction_workspace_and_lineup_controls_are_present():
     assert 'aria-label="Filter unsold players by role"' in html
     assert 'placeholder="Search teams or players"' in html
     assert "function applyPlayingSearch()" in html
+    assert "function renderPostAuctionGames()" in html
+    assert '$("#post-auction-list").addEventListener("click"' in html
+    assert 'const postAuctionSessionsKey = "pavilion-post-auctions";' in html
     assert "player.role === unsoldRoleFilter" in html
     assert 'Join as a spectator' in html
     assert "claim_team" not in html

@@ -8,7 +8,8 @@ import string
 import threading
 import time
 import uuid
-from datetime import datetime, timezone
+from contextlib import contextmanager, nullcontext
+from datetime import datetime, timedelta, timezone
 from functools import wraps
 
 from flask import Flask, jsonify, render_template, request
@@ -16,7 +17,16 @@ from flask_socketio import SocketIO, emit, join_room as socket_join_room, leave_
 from sqlalchemy.exc import SQLAlchemyError
 
 from catalog import MODES
-from database import clear_rooms, load_rooms, save_rooms
+from database import (
+    archive_rooms,
+    clear_rooms,
+    delete_expired_post_auction,
+    expired_post_auction_codes,
+    load_post_auctions,
+    load_rooms,
+    save_rooms,
+    save_room_states,
+)
 
 
 app = Flask(__name__)
@@ -24,16 +34,145 @@ app.config["SECRET_KEY"] = os.environ.get("AUCTION_SECRET_KEY", secrets.token_he
 socketio = SocketIO(app, async_mode="threading")
 
 _rooms = {}
+_post_auctions = {}
 _rooms_lock = threading.RLock()
+_room_locks = {}
 _durable_rooms = {}
 _persistence_context = threading.local()
 _persistence_queue_lock = threading.Lock()
 _pending_persistence = set()
 _persistence_worker_running = False
 _persistence_error_rooms = set()
+_archive_cleanup_lock = threading.Lock()
+_archive_cleanup_worker_running = False
 _ALLOWED_TIMERS = {2, 5, 8, 10}
 _ALLOWED_MAX_BIDS = {25.0, 30.0}
 _MAX_UNSOLD_ROUNDS = 2
+_POST_AUCTION_RETENTION_DAYS = 1
+
+
+@contextmanager
+def _room_lock(code):
+    with _rooms_lock:
+        entry = _room_locks.get(code)
+        if entry is None:
+            entry = {"lock": threading.RLock(), "users": 0}
+            _room_locks[code] = entry
+        entry["users"] += 1
+    try:
+        with entry["lock"]:
+            yield
+    finally:
+        with _rooms_lock:
+            entry["users"] -= 1
+            if entry["users"] == 0 and _room_locks.get(code) is entry:
+                del _room_locks[code]
+
+
+def _room_for_code(code):
+    with _rooms_lock:
+        return _rooms.get(code) or _post_auctions.get(code)
+
+
+def _move_to_post_auction(room):
+    code = room["code"]
+    room.setdefault("archived_at", datetime.now(timezone.utc).isoformat())
+    retained_participants = {
+        participant_id
+        for participant_id, participant in room["participants"].items()
+        if participant.get("active", True)
+        and (
+            participant.get("can_bid", False)
+            or participant.get("is_spectator", False)
+        )
+    }
+    room["removed_participant_ids"] = sorted(
+        set(room.get("removed_participant_ids", []))
+        | (set(room["participants"]) - retained_participants)
+    )
+    room["participants"] = {
+        participant_id: participant
+        for participant_id, participant in room["participants"].items()
+        if participant_id in retained_participants
+    }
+    room.update({
+        "timer_seconds": None,
+        "max_bid": None,
+        "players": [],
+        "auction_players": [],
+        "player_index": -1,
+        "current_player": None,
+        "current_bid": None,
+        "leader_id": None,
+        "sold_ids": set(),
+        "removed_ids": set(),
+        "unsold_ids": [],
+        "nominations": {},
+        "result": None,
+        "round": "post_auction",
+        "unsold_round_number": 0,
+        "deadline": None,
+        "advance_deadline": None,
+        "remaining_seconds": None,
+        "paused_from": None,
+        "turn_id": 0,
+        "set_order": [],
+        "activity_log": [],
+        "chat_messages": [],
+    })
+    with _rooms_lock:
+        _rooms.pop(code, None)
+        _post_auctions[code] = room
+
+
+def _archive_expired(room, cutoff):
+    archived_at = room.get("archived_at")
+    if not archived_at:
+        return False
+    archived_at = datetime.fromisoformat(archived_at)
+    if archived_at.tzinfo is None:
+        archived_at = archived_at.replace(tzinfo=timezone.utc)
+    return archived_at <= cutoff
+
+
+def _remove_expired_archive(code, room, cutoff):
+    if not room or room["status"] != "finished" or not _archive_expired(room, cutoff):
+        return False
+    delete_expired_post_auction(code, cutoff)
+    with _rooms_lock:
+        if _post_auctions.get(code) is room:
+            _post_auctions.pop(code, None)
+        _durable_rooms.pop(code, None)
+    return True
+
+
+def _cleanup_expired_post_auctions(cutoff=None):
+    cutoff = cutoff or (
+        datetime.now(timezone.utc)
+        - timedelta(days=_POST_AUCTION_RETENTION_DAYS)
+    )
+    codes = set(expired_post_auction_codes(cutoff))
+    with _rooms_lock:
+        codes.update(
+            code for code, room in _post_auctions.items()
+            if _archive_expired(room, cutoff)
+        )
+    for code in codes:
+        with _room_lock(code):
+            room = _room_for_code(code)
+            if room:
+                _remove_expired_archive(code, room, cutoff)
+            else:
+                delete_expired_post_auction(code, cutoff)
+
+
+def _archive_cleanup_worker():
+    while True:
+        socketio.sleep(60)
+        try:
+            _cleanup_expired_post_auctions()
+        except SQLAlchemyError:
+            app.logger.exception("Could not remove expired post-auction data")
 
 
 def _new_code():
@@ -41,7 +180,7 @@ def _new_code():
     with _rooms_lock:
         while True:
             code = "".join(secrets.choice(alphabet) for _ in range(6))
-            if code not in _rooms:
+            if code not in _rooms and code not in _post_auctions:
                 return code
 
 
@@ -324,17 +463,29 @@ def _serialized_room(room):
 
 def _persist_rooms(codes):
     room_states = [
-        (code, _rooms[code])
+        (code, _room_for_code(code))
         for code in sorted(set(codes))
-        if code in _rooms
+        if _room_for_code(code)
     ]
     for _, room in room_states:
         _emit_room_state(room)
     try:
-        save_rooms([
+        active_states = [
             (code, _serialized_room(room))
             for code, room in room_states
-        ])
+            if room["status"] != "finished"
+        ]
+        archived_states = [
+            (code, _serialized_room(room))
+            for code, room in room_states
+            if room["status"] == "finished"
+        ]
+        if active_states and archived_states:
+            save_room_states(active_states, archived_states)
+        elif active_states:
+            save_rooms(active_states)
+        else:
+            archive_rooms(archived_states)
     except (SQLAlchemyError, TypeError, ValueError):
         app.logger.exception("Could not save auction room state")
         notified_sids = set()
@@ -342,9 +493,13 @@ def _persist_rooms(codes):
             committed = _durable_rooms.get(code)
             if committed is None:
                 _rooms.pop(code, None)
+                _post_auctions.pop(code, None)
                 continue
-            _rooms[code] = copy.deepcopy(committed)
-            restored = _rooms[code]
+            restored = copy.deepcopy(committed)
+            _rooms.pop(code, None)
+            _post_auctions.pop(code, None)
+            target = _post_auctions if restored["status"] == "finished" else _rooms
+            target[code] = restored
             for participant in restored["participants"].values():
                 sid = participant["sid"]
                 if participant["online"] and sid:
@@ -381,14 +536,17 @@ def _persistence_worker():
                 return
             code = _pending_persistence.pop()
 
-        with _rooms_lock:
-            room = _rooms.get(code)
+        with _room_lock(code):
+            room = _room_for_code(code)
             if not room:
                 continue
             snapshot = copy.deepcopy(_serialized_room(room))
 
         try:
-            save_rooms([(code, snapshot)])
+            if snapshot["status"] == "finished":
+                archive_rooms([(code, snapshot)])
+            else:
+                save_rooms([(code, snapshot)])
         except (SQLAlchemyError, TypeError, ValueError):
             app.logger.exception("Could not save auction room state")
             with _persistence_queue_lock:
@@ -396,8 +554,8 @@ def _persistence_worker():
                 _persistence_error_rooms.add(code)
                 _pending_persistence.add(code)
             if should_notify:
-                with _rooms_lock:
-                    room = _rooms.get(code)
+                with _room_lock(code):
+                    room = _room_for_code(code)
                     if room:
                         for participant in room["participants"].values():
                             if participant["online"] and participant["sid"]:
@@ -433,14 +591,17 @@ def _broadcast(room):
 def _persist_socket_event(handler):
     @wraps(handler)
     def wrapped(data=None):
-        with _rooms_lock:
+        payload = data if isinstance(data, dict) else {}
+        code = str(payload.get("code", "")).strip().upper()
+        lock = _room_lock(code) if code else nullcontext()
+        with lock:
             _persistence_context.pending_rooms = set()
             try:
                 result = handler(data)
                 pending = _persistence_context.pending_rooms
                 if isinstance(result, dict) and result.get("ok"):
                     code = result.get("code")
-                    if code in _rooms:
+                    if _room_for_code(code):
                         pending.add(code)
                 if pending:
                     if app.config.get("TESTING"):
@@ -458,7 +619,7 @@ def _persist_socket_event(handler):
                             )
                     else:
                         for code in pending:
-                            room = _rooms.get(code)
+                            room = _room_for_code(code)
                             if room:
                                 _emit_room_state(room)
                                 _queue_room_persistence(code)
@@ -583,7 +744,13 @@ def _add_participant(room, name, team, sid, is_host=False, is_spectator=False):
 
 def _get_room_action(data, allow_inactive=False):
     code = str(data.get("code", "")).strip().upper()
-    room = _rooms.get(code)
+    room = _room_for_code(code)
+    if room and room["status"] == "finished":
+        cutoff = datetime.now(timezone.utc) - timedelta(
+            days=_POST_AUCTION_RETENTION_DAYS
+        )
+        if _remove_expired_archive(code, room, cutoff):
+            room = None
     if not room:
         return None, None, _ack_error("Room not found. Check the code and try again.")
     participant = _participant(room, data.get("participant_id"), data.get("credential"))
@@ -670,7 +837,7 @@ def _schedule_auto_advance(room, delay_seconds=2):
 def _timer_worker(code, turn_id):
     while True:
         socketio.sleep(0.1)
-        with _rooms_lock:
+        with _room_lock(code):
             room = _rooms.get(code)
             if not room or room["turn_id"] != turn_id or room["status"] != "live":
                 return
@@ -684,7 +851,7 @@ def _timer_worker(code, turn_id):
 def _auto_advance_worker(code, turn_id):
     while True:
         socketio.sleep(0.1)
-        with _rooms_lock:
+        with _room_lock(code):
             room = _rooms.get(code)
             if not room or room["turn_id"] != turn_id or room["status"] != "closed":
                 return
@@ -729,6 +896,7 @@ def _advance(room):
         room["paused_from"] = None
         _set_sound(room, "complete")
         _record_activity(room, "system", "auction_completed")
+        _move_to_post_auction(room)
         return False
     room["current_bid"] = None
     room["leader_id"] = None
@@ -740,6 +908,19 @@ def _advance(room):
 @app.route("/")
 def index():
     return render_template("index.html")
+
+
+@app.before_request
+def ensure_archive_cleanup_worker():
+    global _archive_cleanup_worker_running
+    if app.config.get("TESTING"):
+        return
+    with _archive_cleanup_lock:
+        if _archive_cleanup_worker_running:
+            return
+        _cleanup_expired_post_auctions()
+        _archive_cleanup_worker_running = True
+        socketio.start_background_task(_archive_cleanup_worker)
 
 
 @app.route("/api/config")
@@ -782,8 +963,15 @@ def health():
 
 @app.route("/api/rooms/<code>")
 def room_lookup(code):
-    with _rooms_lock:
-        room = _rooms.get(code.strip().upper())
+    code = code.strip().upper()
+    with _room_lock(code):
+        room = _room_for_code(code)
+        if room and room["status"] == "finished":
+            cutoff = datetime.now(timezone.utc) - timedelta(
+                days=_POST_AUCTION_RETENTION_DAYS
+            )
+            if _remove_expired_archive(code, room, cutoff):
+                room = None
         if not room:
             return jsonify({"error": "Room not found."}), 404
         mode = MODES[room["mode_id"]]
@@ -810,10 +998,13 @@ def room_lookup(code):
                 1 for participant in room["participants"].values()
                 if participant.get("active", True) and participant.get("is_spectator", False)
             ),
-            "removed_participant_ids": [
-                participant["id"] for participant in room["participants"].values()
-                if participant.get("removed_by_host", False)
-            ],
+            "removed_participant_ids": room.get(
+                "removed_participant_ids",
+                [
+                    participant["id"] for participant in room["participants"].values()
+                    if participant.get("removed_by_host", False)
+                ],
+            ),
         })
 
 
@@ -867,8 +1058,14 @@ def join_existing_room(data):
     participant_id = str(data.get("participant_id", ""))
     credential = str(data.get("credential", ""))
     is_spectator = bool(data.get("is_spectator", False))
-    with _rooms_lock:
-        room = _rooms.get(code)
+    with _room_lock(code):
+        room = _room_for_code(code)
+        if room and room["status"] == "finished":
+            cutoff = datetime.now(timezone.utc) - timedelta(
+                days=_POST_AUCTION_RETENTION_DAYS
+            )
+            if _remove_expired_archive(code, room, cutoff):
+                room = None
         if not room:
             return _ack_error("Room not found. Check the code and try again.")
         existing = _participant(room, participant_id, credential) if participant_id else None
@@ -916,7 +1113,8 @@ def join_existing_room(data):
 @_persist_socket_event
 def reconnect_room(data):
     data = data or {}
-    with _rooms_lock:
+    code = str(data.get("code", "")).strip().upper()
+    with _room_lock(code):
         room, participant, error = _get_room_action(data, allow_inactive=True)
         if error:
             return error
@@ -1013,12 +1211,20 @@ def _release_participant(room, participant):
 @_persist_socket_event
 def leave_room_event(data):
     data = data or {}
-    with _rooms_lock:
+    code = str(data.get("code", "")).strip().upper()
+    with _room_lock(code):
         room, participant, error = _get_room_action(data)
         if error:
             return error
         if not participant.get("active", True):
             return _ack_error("You have already left this auction.")
+
+        if room["status"] == "finished":
+            participant["online"] = False
+            participant["sid"] = None
+            leave_room(room["code"], sid=request.sid)
+            _broadcast(room)
+            return {"ok": True, "code": room["code"]}
 
         released_player_ids = _release_participant(room, participant)
         _record_activity(
@@ -1120,7 +1326,8 @@ def _close_trade_window(room, actor):
 def room_action(data):
     data = data or {}
     action = str(data.get("action", ""))
-    with _rooms_lock:
+    code = str(data.get("code", "")).strip().upper()
+    with _room_lock(code):
         room, participant, error = _get_room_action(data)
         if error:
             return error
@@ -1199,6 +1406,7 @@ def room_action(data):
             room["turn_id"] += 1
             _set_sound(room, "complete")
             _record_activity(room, participant["name"], "auction_ended")
+            _move_to_post_auction(room)
         elif action == "set_timer":
             try:
                 timer_seconds = int(data.get("timer_seconds"))
@@ -1317,7 +1525,8 @@ def room_action(data):
 @_persist_socket_event
 def send_chat_message(data):
     data = data or {}
-    with _rooms_lock:
+    code = str(data.get("code", "")).strip().upper()
+    with _room_lock(code):
         room, participant, error = _get_room_action(data)
         if error:
             return error
@@ -1343,7 +1552,8 @@ def send_chat_message(data):
 @_persist_socket_event
 def place_bid(data):
     data = data or {}
-    with _rooms_lock:
+    code = str(data.get("code", "")).strip().upper()
+    with _room_lock(code):
         room, participant, error = _get_room_action(data)
         if error:
             return error
@@ -1431,7 +1641,8 @@ def place_bid(data):
 @_persist_socket_event
 def nominate_unsold(data):
     data = data or {}
-    with _rooms_lock:
+    code = str(data.get("code", "")).strip().upper()
+    with _room_lock(code):
         room, participant, error = _get_room_action(data)
         if error:
             return error
@@ -1462,7 +1673,8 @@ def nominate_unsold(data):
 @_persist_socket_event
 def propose_trade(data):
     data = data or {}
-    with _rooms_lock:
+    code = str(data.get("code", "")).strip().upper()
+    with _room_lock(code):
         room, requester, error = _get_room_action(data)
         if error:
             return error
@@ -1543,7 +1755,8 @@ def _record_trade_history(room, proposal, result, reason=None):
 @_persist_socket_event
 def respond_trade(data):
     data = data or {}
-    with _rooms_lock:
+    code = str(data.get("code", "")).strip().upper()
+    with _room_lock(code):
         room, participant, error = _get_room_action(data)
         if error:
             return error
@@ -1642,7 +1855,8 @@ def _validate_lineup(room, participant, xi_ids, impact_player_id, submit):
 @_persist_socket_event
 def save_lineup(data):
     data = data or {}
-    with _rooms_lock:
+    code = str(data.get("code", "")).strip().upper()
+    with _room_lock(code):
         room, participant, error = _get_room_action(data)
         if error:
             return error
@@ -1690,7 +1904,12 @@ def save_lineup(data):
 @_persist_socket_event
 def disconnect(data=None):
     with _rooms_lock:
-        for room in _rooms.values():
+        codes = list(_rooms) + list(_post_auctions)
+    for code in codes:
+        with _room_lock(code):
+            room = _room_for_code(code)
+            if not room:
+                continue
             for participant in room["participants"].values():
                 if participant["sid"] == request.sid:
                     participant["online"] = False
@@ -1699,10 +1918,14 @@ def disconnect(data=None):
 
 
 def _restore_persisted_rooms():
+    _cleanup_expired_post_auctions()
     restored_rooms = load_rooms()
+    archived_rooms = load_post_auctions()
+    restored_rooms.update(archived_rooms)
+    migrated_archives = []
     with _rooms_lock:
         for code, room in restored_rooms.items():
-            room["sold_ids"] = set(room["sold_ids"])
+            room["sold_ids"] = set(room.get("sold_ids", []))
             room["removed_ids"] = set(room.get("removed_ids", []))
             mode_players = {
                 player["id"]: player
@@ -1713,7 +1936,10 @@ def _restore_persisted_rooms():
                 for player in room["players"]
             ]
             room["players"] = [mode_players[player_id] for player_id in player_ids]
-            room["auction_players"] = MODES[room["mode_id"]]["players"]
+            room["auction_players"] = (
+                [] if room["status"] == "finished"
+                else MODES[room["mode_id"]]["players"]
+            )
             current_player_id = room["current_player"]
             if isinstance(current_player_id, dict):
                 current_player_id = current_player_id["id"]
@@ -1738,8 +1964,17 @@ def _restore_persisted_rooms():
                     proposal.pop("financial_flags", None)
                     proposal.pop("host_approved", None)
                     proposal.pop("approved_financial_flags", None)
-            _rooms[code] = room
+            if room["status"] == "finished":
+                _move_to_post_auction(room)
+                if code in restored_rooms and code not in archived_rooms:
+                    migrated_archives.append((code, _serialized_room(room)))
+                _post_auctions[code] = room
+            else:
+                _rooms[code] = room
             _durable_rooms[code] = copy.deepcopy(room)
+
+        if migrated_archives:
+            archive_rooms(migrated_archives)
 
         for room in _rooms.values():
             if room["status"] == "live" and room["deadline"]:

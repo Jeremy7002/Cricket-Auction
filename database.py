@@ -2,7 +2,18 @@ import os
 from datetime import datetime, timezone
 from pathlib import Path
 
-from sqlalchemy import JSON, Column, DateTime, MetaData, String, Table, create_engine, select
+from sqlalchemy import (
+    JSON,
+    Column,
+    DateTime,
+    MetaData,
+    String,
+    Table,
+    create_engine,
+    inspect,
+    select,
+    text,
+)
 from sqlalchemy.dialects.postgresql import insert as postgresql_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.pool import StaticPool
@@ -48,24 +59,42 @@ _rooms = Table(
         nullable=False,
     ),
 )
+_post_auctions = Table(
+    "post_auctions",
+    _metadata,
+    Column("code", String(6), primary_key=True),
+    Column("state", JSON, nullable=False),
+    Column(
+        "updated_at",
+        DateTime(timezone=True),
+        nullable=False,
+    ),
+    Column("archived_at", DateTime(timezone=True), nullable=True),
+)
 _metadata.create_all(engine)
 
+if "archived_at" not in {
+    column["name"] for column in inspect(engine).get_columns("post_auctions")
+}:
+    timestamp_type = (
+        "DATETIME" if engine.dialect.name == "sqlite"
+        else "TIMESTAMP WITH TIME ZONE"
+    )
+    with engine.begin() as connection:
+        connection.exec_driver_sql(
+            f"ALTER TABLE post_auctions ADD COLUMN archived_at {timestamp_type}"
+        )
+with engine.begin() as connection:
+    connection.execute(text(
+        "UPDATE post_auctions SET archived_at = updated_at WHERE archived_at IS NULL"
+    ))
 
-def save_rooms(room_states):
-    if not room_states:
-        return
-    rows = [
-        {
-            "code": code,
-            "state": state,
-            "updated_at": datetime.now(timezone.utc),
-        }
-        for code, state in room_states
-    ]
+
+def _upsert(table, rows):
     if engine.dialect.name == "postgresql":
-        statement = postgresql_insert(_rooms).values(rows)
+        statement = postgresql_insert(table).values(rows)
     elif engine.dialect.name == "sqlite":
-        statement = sqlite_insert(_rooms).values(rows)
+        statement = sqlite_insert(table).values(rows)
     else:
         raise RuntimeError(f"Unsupported database: {engine.dialect.name}")
     statement = statement.on_conflict_do_update(
@@ -75,8 +104,48 @@ def save_rooms(room_states):
             "updated_at": statement.excluded.updated_at,
         },
     )
+    return statement
+
+
+def _state_rows(room_states):
+    return [
+        {
+            "code": code,
+            "state": state,
+            "updated_at": datetime.now(timezone.utc),
+        }
+        for code, state in room_states
+    ]
+
+
+def save_room_states(room_states, post_auction_states):
+    if not room_states and not post_auction_states:
+        return
     with engine.begin() as connection:
-        connection.execute(statement)
+        if room_states:
+            connection.execute(_upsert(_rooms, _state_rows(room_states)))
+        if post_auction_states:
+            post_rows = _state_rows(post_auction_states)
+            for row, (_, state) in zip(post_rows, post_auction_states):
+                archived_at = state.get("archived_at")
+                if archived_at:
+                    archived_at = datetime.fromisoformat(archived_at)
+                    if archived_at.tzinfo is None:
+                        archived_at = archived_at.replace(tzinfo=timezone.utc)
+                else:
+                    archived_at = datetime.now(timezone.utc)
+                row["archived_at"] = archived_at
+            post_codes = [code for code, _ in post_auction_states]
+            connection.execute(_upsert(_post_auctions, post_rows))
+            connection.execute(_rooms.delete().where(_rooms.c.code.in_(post_codes)))
+
+
+def save_rooms(room_states):
+    save_room_states(room_states, [])
+
+
+def archive_rooms(room_states):
+    save_room_states([], room_states)
 
 
 def load_rooms():
@@ -87,6 +156,46 @@ def load_rooms():
         return {row["code"]: row["state"] for row in rows}
 
 
+def load_post_auctions():
+    with engine.connect() as connection:
+        rows = connection.execute(
+            select(
+                _post_auctions.c.code,
+                _post_auctions.c.state,
+                _post_auctions.c.archived_at,
+            )
+        ).mappings()
+        archives = {}
+        for row in rows:
+            state = dict(row["state"])
+            if row["archived_at"]:
+                state.setdefault("archived_at", row["archived_at"].isoformat())
+            archives[row["code"]] = state
+        return archives
+
+
+def expired_post_auction_codes(cutoff):
+    with engine.connect() as connection:
+        rows = connection.execute(
+            select(_post_auctions.c.code).where(
+                _post_auctions.c.archived_at <= cutoff
+            )
+        )
+        return [row[0] for row in rows]
+
+
+def delete_expired_post_auction(code, cutoff):
+    with engine.begin() as connection:
+        result = connection.execute(
+            _post_auctions.delete().where(
+                _post_auctions.c.code == code,
+                _post_auctions.c.archived_at <= cutoff,
+            )
+        )
+        return result.rowcount > 0
+
+
 def clear_rooms():
     with engine.begin() as connection:
         connection.execute(_rooms.delete())
+        connection.execute(_post_auctions.delete())

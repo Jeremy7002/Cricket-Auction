@@ -14,6 +14,7 @@ def socket_clients():
     server.clear_rooms()
     with server._rooms_lock:
         server._rooms.clear()
+        server._post_auctions.clear()
         server._durable_rooms.clear()
     with server._persistence_queue_lock:
         server._pending_persistence.clear()
@@ -35,6 +36,7 @@ def socket_clients():
     server.clear_rooms()
     with server._rooms_lock:
         server._rooms.clear()
+        server._post_auctions.clear()
         server._durable_rooms.clear()
     with server._persistence_queue_lock:
         server._pending_persistence.clear()

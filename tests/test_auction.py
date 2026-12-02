@@ -16,6 +16,7 @@ class AuctionRoomTests(unittest.TestCase):
         server.clear_rooms()
         with server._rooms_lock:
             server._rooms.clear()
+            server._post_auctions.clear()
             server._durable_rooms.clear()
         with server._persistence_queue_lock:
             server._pending_persistence.clear()
@@ -31,6 +32,7 @@ class AuctionRoomTests(unittest.TestCase):
         server.clear_rooms()
         with server._rooms_lock:
             server._rooms.clear()
+            server._post_auctions.clear()
             server._durable_rooms.clear()
         with server._persistence_queue_lock:
             server._pending_persistence.clear()
@@ -465,20 +467,17 @@ class AuctionRoomTests(unittest.TestCase):
             }, callback=True)
             self.assertTrue(ended["ok"])
             with server._rooms_lock:
-                room = server._rooms[created["code"]]
+                room = server._post_auctions[created["code"]]
                 self.assertEqual(room["status"], "finished")
                 self.assertIsNone(room["deadline"])
                 self.assertIsNone(room["advance_deadline"])
                 self.assertIsNone(room["current_bid"])
                 self.assertIsNone(room["leader_id"])
-                player_statuses = {
-                    player["status"]
-                    for auction_set in server._room_state(
-                        room, created["participant_id"]
-                    )["player_sets"]
-                    for player in auction_set["players"]
-                }
-                self.assertEqual(player_statuses, {"not_auctioned"})
+                self.assertEqual(
+                    server._room_state(room, created["participant_id"])["player_sets"],
+                    [],
+                )
+                self.assertNotIn(created["code"], server._rooms)
 
     def test_host_can_end_mid_player_and_settles_the_highest_valid_bid(self):
         created = self.create_room()
@@ -499,13 +498,17 @@ class AuctionRoomTests(unittest.TestCase):
             ), callback=True)
             self.assertTrue(ended["ok"])
             with server._rooms_lock:
-                room = server._rooms[created["code"]]
+                room = server._post_auctions[created["code"]]
                 guest_team = room["participants"][joined["participant_id"]]
                 self.assertEqual(room["status"], "finished")
                 self.assertEqual(len(guest_team["squad"]), 1)
                 self.assertEqual(guest_team["squad"][0]["price"], bid["bid"])
-                self.assertEqual(room["result"]["type"], "sold")
                 self.assertEqual(room["sound_event"]["type"], "complete")
+                self.assertEqual(room["chat_messages"], [])
+                self.assertEqual(room["players"], [])
+            self.assertNotIn(created["code"], server.load_rooms())
+            archived = server.load_post_auctions()[created["code"]]
+            self.assertEqual(archived["participants"][joined["participant_id"]]["squad"][0]["price"], bid["bid"])
         guest.disconnect()
 
     def test_players_advance_automatically_after_intermission(self):
@@ -521,7 +524,10 @@ class AuctionRoomTests(unittest.TestCase):
             with server._rooms_lock:
                 room = server._rooms[created["code"]]
                 first_player = room["current_player"]
+                finished_at = time.time()
                 server._finish_player(room)
+                self.assertGreaterEqual(room["advance_deadline"], finished_at + 1.9)
+                self.assertLessEqual(room["advance_deadline"], finished_at + 2.1)
                 room["advance_deadline"] = time.time() - 1
                 turn_id = room["turn_id"]
 

@@ -594,6 +594,13 @@
         </div>
       </section>
 
+      <section class="continue-section" id="post-auction-section" hidden>
+        <div class="section-head continue-head">
+          <div><div class="eyebrow">Saved team and trade records</div><h2>Post-auction</h2></div>
+        </div>
+        <div class="continue-grid" id="post-auction-list"></div>
+      </section>
+
       <section aria-labelledby="formats-title">
         <div class="section-head">
           <div><div class="eyebrow">Choose your arena</div><h2 id="formats-title">Four ways to play</h2></div>
@@ -906,6 +913,7 @@
       const toast = $("#toast");
       const activeSessionKey = "pavilion-session";
       const continueSessionsKey = "pavilion-sessions";
+      const postAuctionSessionsKey = "pavilion-post-auctions";
       const hideContinueKey = "pavilion-hide-continue";
       function loadSavedSession() {
         const saved = localStorage.getItem(activeSessionKey);
@@ -960,6 +968,42 @@
       function saveContinueSessions(sessions) {
         localStorage.setItem(continueSessionsKey, JSON.stringify(sessions));
         renderContinueGames();
+      }
+      function loadPostAuctionSessions() {
+        let sessions = [];
+        try {
+          const saved = localStorage.getItem(postAuctionSessionsKey);
+          sessions = saved ? JSON.parse(saved) : [];
+          if (!Array.isArray(sessions)) sessions = [];
+        } catch (error) {
+          if (!(error instanceof SyntaxError)) throw error;
+          localStorage.removeItem(postAuctionSessionsKey);
+        }
+        return sessions.filter(isValidSession);
+      }
+      function savePostAuctionSessions(sessions) {
+        localStorage.setItem(postAuctionSessionsKey, JSON.stringify(sessions));
+        renderPostAuctionGames();
+      }
+      function keepPostAuctionSession(saved, state = null) {
+        const sessions = loadPostAuctionSessions().filter((item) =>
+          item.code !== saved.code || item.participant_id !== saved.participant_id
+        );
+        sessions.unshift({
+          ...saved,
+          mode_name: state?.mode?.name || saved.mode_name || "Completed auction",
+          status: "finished",
+        });
+        savePostAuctionSessions(sessions);
+      }
+      function removePostAuctionSession(saved) {
+        savePostAuctionSessions(loadPostAuctionSessions().filter((item) =>
+          item.code !== saved.code || item.participant_id !== saved.participant_id
+        ));
+        if (
+          session?.code === saved.code &&
+          session?.participant_id === saved.participant_id
+        ) localStorage.removeItem(activeSessionKey);
       }
       function keepContinueSession(saved) {
         const sessions = loadContinueSessions().filter((item) =>
@@ -1323,6 +1367,10 @@
 
       function enterRoom(state) {
         roomState = state;
+        if (state.status === "finished" && session) {
+          keepPostAuctionSession(session, state);
+          removeContinueSession(session);
+        }
         updateContinueSession(state);
         consumeSoundEvent(state, true);
         localDeadline = state.time_left === null ? null : Date.now() + Number(state.time_left) * 1000;
@@ -1338,7 +1386,9 @@
       async function leaveRoom() {
         if (!roomState) return false;
         const viewer = roomState.participants.find((participant) => participant.id === roomState.viewer_id);
-        const confirmMessage = viewer?.can_bid
+        const confirmMessage = roomState.status === "finished"
+          ? "Leave the post-auction workspace? You can reopen it from Post-auction on the dashboard."
+          : viewer?.can_bid
           ? "Leave this auction? Your team will be released, its players returned to Unsold, and you can continue later."
           : "Leave this auction? You can return later from your dashboard.";
         if (!confirm(confirmMessage)) return false;
@@ -1390,6 +1440,22 @@
           </article>`).join("");
       }
 
+      function renderPostAuctionGames() {
+        const section = $("#post-auction-section");
+        const list = $("#post-auction-list");
+        const sessions = loadPostAuctionSessions();
+        section.hidden = !sessions.length;
+        list.innerHTML = sessions.map((saved) => `
+          <article class="continue-card">
+           <strong>${escapeHtml(saved.mode_name || "Completed auction")}</strong>
+           <small>Room ${escapeHtml(saved.code)} · Post-auction</small>
+           <div class="continue-card-actions">
+             <button class="btn btn-primary btn-small" data-open-post-auction="${escapeHtml(saved.code)}" data-participant="${escapeHtml(saved.participant_id)}">Open</button>
+             <button class="btn btn-secondary btn-small" data-remove-post-auction="${escapeHtml(saved.code)}" data-participant="${escapeHtml(saved.participant_id)}">Remove</button>
+           </div>
+          </article>`).join("");
+      }
+
       async function refreshContinueSessions() {
         const sessions = loadContinueSessions();
         const retained = [];
@@ -1403,7 +1469,10 @@
             }
             const room = await response.json();
             if (room.removed_participant_ids?.includes(saved.participant_id)) continue;
-            if (room.status === "finished") continue;
+            if (room.status === "finished") {
+              keepPostAuctionSession(saved, { mode: { name: room.mode_name } });
+              continue;
+            }
             saved.mode_name = room.mode_name;
             saved.status = room.status;
             retained.push(saved);
@@ -1412,6 +1481,28 @@
           }
         }
         saveContinueSessions(retained);
+      }
+
+      async function refreshPostAuctionSessions() {
+        const sessions = loadPostAuctionSessions();
+        const retained = [];
+        for (const saved of sessions) {
+          try {
+            const response = await fetch(`/api/rooms/${encodeURIComponent(saved.code)}`);
+            if (response.status === 404) continue;
+            if (!response.ok) {
+              retained.push(saved);
+              continue;
+            }
+            const room = await response.json();
+            if (room.status !== "finished") continue;
+            saved.mode_name = room.mode_name;
+            retained.push(saved);
+          } catch (error) {
+            retained.push(saved);
+          }
+        }
+        savePostAuctionSessions(retained);
       }
 
       function showResumeTeamChoice(saved, response) {
@@ -1433,6 +1524,7 @@
             || message.includes("removed you from this auction")
           ) {
             removeContinueSession(saved);
+            removePostAuctionSession(saved);
           }
           showError("resume-error", message);
           return;
@@ -1442,8 +1534,14 @@
           return;
         }
         if (response.state.status === "finished") {
+          pendingResumeSession = null;
+          closeModal("resume-modal");
+          session = saved;
+          localStorage.setItem(activeSessionKey, JSON.stringify(session));
+          keepPostAuctionSession(session, response.state);
           removeContinueSession(saved);
-          notify("This auction has ended and was removed from your continue list.");
+          history.replaceState(null, "", `${location.pathname}?room=${encodeURIComponent(response.code)}`);
+          enterRoom(response.state);
           return;
         }
         pendingResumeSession = null;
@@ -2112,6 +2210,7 @@
           const queryCode = new URLSearchParams(location.search).get("room");
           if (queryCode) $("#join-code").value = queryCode.toUpperCase();
           await refreshContinueSessions();
+          await refreshPostAuctionSessions();
         } catch (error) {
           notify(`Could not load auction formats: ${error.message}`);
         }
@@ -2130,11 +2229,9 @@
             return;
           }
           if (response.state.status === "finished") {
+            keepPostAuctionSession(session, response.state);
             removeContinueSession(session);
-            localStorage.removeItem(activeSessionKey);
-            session = null;
-            history.replaceState(null, "", location.pathname);
-            notify("This auction has ended and was removed from your continue list.");
+            enterRoom(response.state);
             return;
           }
           enterRoom(response.state);
@@ -2190,6 +2287,7 @@
             : Date.now() + Number(state.advance_time_left) * 1000;
           renderRoom();
           if (state.status === "finished") {
+            keepPostAuctionSession(session, state);
             removeContinueSession({
               code: state.code,
               participant_id: session.participant_id,
@@ -2252,6 +2350,22 @@
         } else if (removeButton) {
           removeContinueSession({
             code: removeButton.dataset.removeContinue,
+            participant_id: removeButton.dataset.participant,
+          });
+        }
+      });
+      $("#post-auction-list").addEventListener("click", (event) => {
+        const openButton = event.target.closest("[data-open-post-auction]");
+        const removeButton = event.target.closest("[data-remove-post-auction]");
+        if (openButton) {
+          const saved = loadPostAuctionSessions().find((item) =>
+            item.code === openButton.dataset.openPostAuction
+            && item.participant_id === openButton.dataset.participant
+          );
+          if (saved) resumeSavedSession(saved);
+        } else if (removeButton) {
+          removePostAuctionSession({
+            code: removeButton.dataset.removePostAuction,
             participant_id: removeButton.dataset.participant,
           });
         }
