@@ -150,3 +150,12 @@ def test_room_invite_has_clipboard_fallback():
     assert 'copyTextToClipboard(roomCodeToCopy)' in html
     assert 'window.prompt("Clipboard access is unavailable. Copy this room code:", roomCodeToCopy)' in html
     assert "Invite link copied to clipboard." not in html
+
+
+def test_arena_uses_current_divider_without_stale_panel_resizer_calls():
+    response = server.app.test_client().get("/")
+    html = response.get_data(as_text=True)
+    assert 'id="room-divider"' in html
+    assert 'id="panel-resizer"' not in html
+    assert "initializePanelResizer();" not in html
+    assert "setPanelWidth(" not in html

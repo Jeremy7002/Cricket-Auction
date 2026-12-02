@@ -1393,8 +1393,6 @@
           : Date.now() + Number(state.advance_time_left) * 1000;
         homeView.hidden = true;
         roomView.hidden = false;
-        const savedPanelWidth = Number(localStorage.getItem(panelWidthStorageKey));
-        setPanelWidth(savedPanelWidth > 0 ? savedPanelWidth : 350);
         renderRoom();
         document.title = `${state.mode.name} · ${state.code} | Pavilion`;
       }
@@ -2815,7 +2813,6 @@
 
       $("#sound-toggle").textContent = soundEnabled ? "Sound on" : "Sound muted";
       $("#sound-toggle").setAttribute("aria-pressed", String(!soundEnabled));
-      initializePanelResizer();
       loadConfig();
     })();
   </script>
