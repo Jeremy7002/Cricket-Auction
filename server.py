@@ -284,6 +284,12 @@ def _public_participant(participant, mode, viewer_id=None):
             "bowling_style": item.get("bowling_style", ""),
             "auction_set": item.get("auction_set", ""),
         })
+    lineup = participant.get("lineup") or {
+        "xi_ids": [],
+        "impact_player_id": None,
+        "submitted": False,
+        "submitted_at": None,
+    }
     return {
         "id": participant["id"],
         "name": participant["name"],
@@ -299,13 +305,9 @@ def _public_participant(participant, mode, viewer_id=None):
         "squad": squad,
         "overseas_count": sum(1 for player in squad if player["overseas"]),
         "lineup": (
-            copy.deepcopy(participant.get("lineup", {
-                "xi_ids": [],
-                "impact_player_id": None,
-                "submitted": False,
-                "submitted_at": None,
-            }))
-            if participant["id"] == viewer_id else None
+            copy.deepcopy(lineup)
+            if participant["id"] == viewer_id or lineup.get("submitted")
+            else None
         ),
         "is_viewer": participant["id"] == viewer_id,
         "is_host": participant["id"] == mode.get("_host_id"),
@@ -433,6 +435,23 @@ def _emit_room_state(room):
                 _room_state(room, participant["id"]),
                 to=participant["sid"],
             )
+
+
+def _emit_bid_update(room):
+    time_left = None
+    if room["status"] == "live" and room["deadline"]:
+        time_left = max(0, round(room["deadline"] - time.time(), 1))
+    update = {
+        "code": room["code"],
+        "status": room["status"],
+        "current_bid": round(room["current_bid"], 2),
+        "leader_id": room["leader_id"],
+        "time_left": time_left,
+        "sound_event": room["sound_event"],
+    }
+    for participant in room["participants"].values():
+        if participant["online"] and participant["sid"]:
+            socketio.emit("bid_update", update, to=participant["sid"])
 
 
 def _serialized_room(room):
@@ -596,9 +615,11 @@ def _persist_socket_event(handler):
         lock = _room_lock(code) if code else nullcontext()
         with lock:
             _persistence_context.pending_rooms = set()
+            _persistence_context.bid_update_rooms = set()
             try:
                 result = handler(data)
                 pending = _persistence_context.pending_rooms
+                bid_updates = _persistence_context.bid_update_rooms
                 if isinstance(result, dict) and result.get("ok"):
                     code = result.get("code")
                     if _room_for_code(code):
@@ -621,11 +642,15 @@ def _persist_socket_event(handler):
                         for code in pending:
                             room = _room_for_code(code)
                             if room:
-                                _emit_room_state(room)
+                                if code in bid_updates:
+                                    _emit_bid_update(room)
+                                else:
+                                    _emit_room_state(room)
                                 _queue_room_persistence(code)
                 return result
             finally:
                 _persistence_context.pending_rooms = None
+                _persistence_context.bid_update_rooms = None
     return wrapped
 
 
@@ -1649,6 +1674,7 @@ def place_bid(data):
             _finish_player(room)
             _broadcast(room)
             return {"ok": True, "bid": bid}
+        _persistence_context.bid_update_rooms.add(room["code"])
         room["deadline"] = time.time() + room["timer_seconds"]
         room["turn_id"] += 1
         socketio.start_background_task(_timer_worker, room["code"], room["turn_id"])

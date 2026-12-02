@@ -452,6 +452,11 @@
     .modal-backdrop { position: fixed; inset: 0; z-index: 10; display: none; place-items: center; padding: 20px; background: rgba(6,8,6,.76); backdrop-filter: blur(8px); }
     .modal-backdrop.open { display: grid; }
     .modal { width: min(450px, 100%); max-height: min(720px, 95vh); overflow: auto; border: 1px solid var(--line); border-radius: 16px; background: #191e17; box-shadow: var(--shadow); }
+    .squad-modal { width: min(390px, 100%); }
+    .squad-modal-list { max-height: min(60vh, 480px); overflow: auto; padding: 0 20px 18px; }
+    .squad-modal-player { padding: 9px 0; border-top: 1px solid var(--line); }
+    .squad-modal-player strong, .squad-modal-player small { display: block; }
+    .squad-modal-player small { margin-top: 3px; color: var(--muted); font-size: 12px; }
     .modal-head { padding: 20px 21px 14px; display: flex; justify-content: space-between; align-items: start; border-bottom: 1px solid var(--line); }
     .modal-head h2 { margin: 0; font: 700 18px "Manrope", sans-serif; }
     .modal-head p { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
@@ -892,6 +897,15 @@
         <button class="btn btn-primary modal-submit" id="resume-submit" type="submit"><i class="fa-solid fa-arrow-right-to-bracket"></i> Continue auction</button>
       </form>
     </div>
+  </div>
+  <div class="modal-backdrop" id="squad-modal" role="dialog" aria-modal="true" aria-labelledby="squad-modal-title">
+    <section class="modal squad-modal">
+      <div class="modal-head">
+        <div><h2 id="squad-modal-title">Team squad</h2><p id="squad-modal-description"></p></div>
+        <button class="modal-close" data-close="squad-modal" aria-label="Close team squad"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="squad-modal-list" id="squad-modal-list"></div>
+    </section>
   </div>
   <div class="modal-backdrop" id="player-browser-modal" role="dialog" aria-modal="true" aria-labelledby="player-browser-title">
     <section class="modal player-library-modal">
@@ -1766,10 +1780,12 @@
         });
       }
 
-      function renderSquadCards(root, teams, showAuctionValues) {
+      function renderSquadCards(root, teams, showAuctionValues, showLockedLineup = false) {
         root.style.setProperty("--team-count", String(Math.max(1, teams.length)));
         root.replaceChildren();
         teams.forEach((participant) => {
+          const lockedLineup = showLockedLineup && participant.lineup?.submitted;
+          const lineupCount = lockedLineup ? (participant.lineup.xi_ids || []).length : 0;
           const percentage = Math.max(0, Math.min(100, participant.purse / roomState.mode.purse * 100));
           const card = document.createElement("article");
           card.className = "participant";
@@ -1789,10 +1805,12 @@
               <span class="participant-name"><strong>${escapeHtml(teamDisplay(participant))}</strong><small>${escapeHtml(participant.name)}${participant.is_host ? " · HOST" : ""}</small></span>
             </div>
             ${summary}
-            <button class="control-btn view-squad" type="button" data-view-squad="${escapeHtml(participant.id)}" aria-expanded="false">View squad (${participant.squad_count})</button>
-            <div class="squad-list" data-squad-details="${escapeHtml(participant.id)}" hidden>${participant.squad.length
+            <button class="control-btn view-squad" type="button" data-view-squad="${escapeHtml(participant.id)}"${showLockedLineup ? ' aria-haspopup="dialog"' : ' aria-expanded="false"'}>${lockedLineup
+              ? `View Playing XI (${lineupCount})`
+              : `View squad (${participant.squad_count})`}</button>
+            ${showLockedLineup ? "" : `<div class="squad-list" data-squad-details="${escapeHtml(participant.id)}" hidden>${participant.squad.length
               ? participant.squad.map((player) => `<div class="squad-player"><strong>${escapeHtml(player.flag)} ${escapeHtml(player.name)}</strong><small>${escapeHtml(player.role)} · ${escapeHtml(player.country)} · ${player.overseas ? "Overseas" : "Domestic"}${showAuctionValues ? ` · ${formatPrice(player.price)}` : ""}</small></div>`).join("")
-              : '<div class="squad-player">No players yet.</div>'}</div>`;
+              : '<div class="squad-player">No players yet.</div>'}</div>`}`;
           root.append(card);
         });
       }
@@ -1804,7 +1822,7 @@
         const playingTeams = roomState.participants.filter((participant) => participant.can_bid);
         const otherTeams = playingTeams.filter((participant) => participant.id !== roomState.viewer_id);
         renderSquadCards(root, otherTeams, true);
-        renderSquadCards($("#post-auction-participant-list"), otherTeams, false);
+        renderSquadCards($("#post-auction-participant-list"), otherTeams, false, true);
         $("#post-auction-squad-count").textContent = `${otherTeams.length} teams`;
         $("#post-auction-squads-empty").hidden = otherTeams.length > 0;
         mySquad.innerHTML = "";
@@ -2320,6 +2338,16 @@
           }
         }
       });
+      socket.on("bid_update", (update) => {
+        if (!session || !roomState || update.code !== session.code) return;
+        consumeSoundEvent(update);
+        roomState = { ...roomState, ...update };
+        localDeadline = update.time_left === null
+          ? null
+          : Date.now() + Number(update.time_left) * 1000;
+        renderPlayer();
+        renderControls();
+      });
 
       $("#mode-grid").addEventListener("click", (event) => {
         const card = event.target.closest("[data-mode]");
@@ -2640,11 +2668,40 @@
         button.setAttribute("aria-expanded", String(!details.hidden));
         button.textContent = details.hidden ? "View squad" : "Hide squad";
       }
+      function openTeamSquad(participantId) {
+        const participant = roomState?.participants.find((item) => item.id === participantId);
+        if (!participant) return;
+        const lockedLineup = Boolean(participant.lineup?.submitted);
+        const players = lockedLineup
+          ? (participant.lineup.xi_ids || [])
+            .map((playerId) => participant.squad.find((player) => player.id === playerId))
+            .filter(Boolean)
+          : participant.squad;
+        $("#squad-modal-title").textContent = `${teamDisplay(participant)} · ${lockedLineup ? "Playing XI" : "Full squad"}`;
+        $("#squad-modal-description").textContent = lockedLineup
+          ? "This team’s submitted and locked starting XI."
+          : `${players.length} players in this team’s squad.`;
+        const list = $("#squad-modal-list");
+        list.replaceChildren();
+        players.forEach((player) => {
+          const item = document.createElement("div");
+          item.className = "squad-modal-player";
+          item.innerHTML = `<strong>${escapeHtml(player.flag)} ${escapeHtml(player.name)}</strong><small>${escapeHtml(player.role)} · ${escapeHtml(player.country)} · ${player.overseas ? "Overseas" : "Domestic"}</small>`;
+          list.append(item);
+        });
+        if (!players.length) {
+          list.innerHTML = '<div class="post-auction-empty">No players to show.</div>';
+        }
+        openModal("squad-modal");
+      }
       $("#participant-list").addEventListener("click", (event) => {
         toggleSquadDetails(event, $("#participant-list"));
       });
       $("#post-auction-participant-list").addEventListener("click", (event) => {
-        toggleSquadDetails(event, $("#post-auction-participant-list"));
+        const button = event.target.closest("[data-view-squad]");
+        if (button && $("#post-auction-participant-list").contains(button)) {
+          openTeamSquad(button.dataset.viewSquad);
+        }
       });
       $("#unsold-search").addEventListener("input", () => {
         unsoldSearchQuery = $("#unsold-search").value;

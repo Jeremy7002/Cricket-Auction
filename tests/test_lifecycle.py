@@ -140,6 +140,42 @@ def test_accepted_bid_resets_the_full_timer(socket_clients):
     assert started_at + 4.9 <= deadline <= started_at + 5.1
 
 
+def test_regular_bid_broadcasts_compact_update_to_room(socket_clients):
+    host = socket_clients()
+    guest = socket_clients()
+    created = create_room(host)
+    joined = join_room(guest, created["code"], "Guest", "MI")
+
+    with patch.object(server.socketio, "start_background_task"):
+        assert host.emit(
+            "room_action", auth_payload(created, action="start"), callback=True
+        )["ok"]
+        host.get_received()
+        guest.get_received()
+
+        previous_testing = server.app.config["TESTING"]
+        server.app.config["TESTING"] = False
+        try:
+            with patch.object(server, "_queue_room_persistence"):
+                bid = guest.emit(
+                    "place_bid", auth_payload(created, joined), callback=True
+                )
+        finally:
+            server.app.config["TESTING"] = previous_testing
+
+    assert bid["ok"]
+    for client in (host, guest):
+        events = client.get_received()
+        updates = [event["args"][0] for event in events if event["name"] == "bid_update"]
+        assert len(updates) == 1
+        assert updates[0]["current_bid"] == bid["bid"]
+        assert updates[0]["leader_id"] == joined["participant_id"]
+        assert updates[0]["time_left"] > 0
+        assert "participants" not in updates[0]
+        assert "player_sets" not in updates[0]
+        assert not any(event["name"] == "room_state" for event in events)
+
+
 def test_bids_in_different_rooms_are_not_globally_serialized(socket_clients):
     host_a = socket_clients()
     host_b = socket_clients()
