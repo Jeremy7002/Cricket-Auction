@@ -1337,7 +1337,26 @@ def room_action(data):
         }
         if action in host_only and not _is_host(room, participant):
             return _ack_error("Only the auction host can do that.")
-        if action == "start":
+        if action == "set_timer":
+            timer_seconds = data.get("timer_seconds")
+            if isinstance(timer_seconds, bool) or timer_seconds not in _ALLOWED_TIMERS:
+                return _ack_error("Choose a timer of 2, 5, 8 or 10 seconds.")
+            if room["status"] not in {"live", "closed", "paused", "unsold_selection"}:
+                return _ack_error("The bidding timer can only be changed during an active auction.")
+            room["timer_seconds"] = timer_seconds
+            if room["status"] == "live":
+                room["deadline"] = time.time() + timer_seconds
+                room["turn_id"] += 1
+                socketio.start_background_task(
+                    _timer_worker, room["code"], room["turn_id"]
+                )
+            elif room["status"] == "paused" and room["paused_from"] == "live":
+                room["remaining_seconds"] = float(timer_seconds)
+            _record_activity(
+                room, participant["name"], "bidding_timer_changed",
+                {"timer_seconds": timer_seconds},
+            )
+        elif action == "start":
             if room["status"] != "waiting":
                 return _ack_error("The auction has already started.")
             _advance(room)

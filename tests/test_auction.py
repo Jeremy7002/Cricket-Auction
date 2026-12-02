@@ -369,6 +369,59 @@ class AuctionRoomTests(unittest.TestCase):
             ), callback=True)
             self.assertFalse(below_current["ok"])
             self.assertIn("exceed the base price or current bid", below_current["error"])
+    def test_host_can_change_bid_timer_during_and_between_players(self):
+        created = self.create_room()
+        guest, joined = self.join(created["code"])
+        payload = {
+            "code": created["code"],
+            "participant_id": created["participant_id"],
+            "credential": created["credential"],
+            "action": "set_timer",
+            "timer_seconds": 8,
+        }
+
+        with patch.object(server.socketio, "start_background_task"):
+            started = self.host.emit("room_action", {
+                **payload,
+                "action": "start",
+            }, callback=True)
+            self.assertTrue(started["ok"])
+
+            unauthorized = guest.emit("room_action", {
+                **payload,
+                "participant_id": joined["participant_id"],
+                "credential": joined["credential"],
+            }, callback=True)
+            self.assertFalse(unauthorized["ok"])
+            self.assertIn("Only the auction host", unauthorized["error"])
+
+            changed = self.host.emit("room_action", payload, callback=True)
+            self.assertTrue(changed["ok"])
+            with server._rooms_lock:
+                room = server._rooms[created["code"]]
+                self.assertEqual(room["timer_seconds"], 8)
+                self.assertAlmostEqual(room["deadline"], time.time() + 8, delta=0.1)
+
+                server._finish_player(room)
+                intermission_deadline = room["advance_deadline"]
+
+            changed_between_players = self.host.emit("room_action", {
+                **payload,
+                "timer_seconds": 2,
+            }, callback=True)
+            self.assertTrue(changed_between_players["ok"])
+            with server._rooms_lock:
+                room = server._rooms[created["code"]]
+                self.assertEqual(room["timer_seconds"], 2)
+                self.assertEqual(room["advance_deadline"], intermission_deadline)
+
+            invalid = self.host.emit("room_action", {
+                **payload,
+                "timer_seconds": 3,
+            }, callback=True)
+            self.assertFalse(invalid["ok"])
+            self.assertIn("2, 5, 8 or 10 seconds", invalid["error"])
+
         guest.disconnect()
 
     def test_observer_host_can_control_but_not_bid(self):
@@ -622,24 +675,34 @@ class AuctionRoomTests(unittest.TestCase):
             self.assertEqual(at_threshold["bid"], 1.25)
         guest.disconnect()
 
-    def test_each_room_keeps_marquee_first_and_shuffles_other_sets(self):
+    def test_all_formats_shuffle_players_within_their_sets(self):
         class ReverseShuffle:
             def shuffle(self, items):
                 items.reverse()
 
-        canonical = server.MODES["ipl_current"]["set_order"]
         with patch.object(server.random, "SystemRandom", return_value=ReverseShuffle()):
-            room = server._make_room("ipl_current", 5, True)
-        self.assertEqual(room["set_order"][0], "Marquee")
-        self.assertEqual(room["set_order"][1:], list(reversed(canonical[1:])))
-        expected_player_order = []
-        for auction_set in room["set_order"]:
-            players_in_set = [
-                player for player in server.MODES["ipl_current"]["players"]
-                if player["auction_set"] == auction_set
-            ]
-            expected_player_order.extend(reversed(players_in_set))
-        self.assertEqual(room["players"], expected_player_order)
+            for mode_id, mode in server.MODES.items():
+                with self.subTest(mode=mode_id):
+                    room = server._make_room(mode_id, 5, True)
+                    self.assertEqual(room["set_order"][0], "Marquee")
+                    self.assertEqual(
+                        room["set_order"][1:],
+                        list(reversed(mode["set_order"][1:])),
+                    )
+
+                    expected_player_order = []
+                    for auction_set in room["set_order"]:
+                        players_in_set = [
+                            player for player in mode["players"]
+                            if player["auction_set"] == auction_set
+                        ]
+                        expected_player_order.extend(reversed(players_in_set))
+
+                    self.assertEqual(room["players"], expected_player_order)
+                    self.assertEqual(
+                        len({player["id"] for player in room["players"]}),
+                        len(mode["players"]),
+                    )
 
     def test_selected_max_bid_caps_final_raise_and_sells_player(self):
         created = self.create_room(max_bid=30)

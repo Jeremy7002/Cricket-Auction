@@ -248,6 +248,12 @@
     }
     .room-divider:focus-visible { outline: 2px solid var(--lime); outline-offset: -2px; border-radius: 5px; }
     .auction-main { min-width: 0; }
+    .panel-resizer { position: relative; align-self: stretch; min-height: 100%; cursor: col-resize; touch-action: none; outline: none; }
+    .panel-resizer:before { content: ""; position: absolute; inset: 0 3px; border-radius: 3px; background: rgba(235,239,222,.16); transition: background .15s ease; }
+    .panel-resizer:after { content: ""; position: absolute; top: 50%; left: 1px; width: 6px; height: 38px; transform: translateY(-50%); border: 1px solid rgba(235,239,222,.3); border-radius: 4px; background: var(--panel-raised); }
+    .panel-resizer:hover:before, .panel-resizer:focus-visible:before, .room-grid.is-resizing .panel-resizer:before { background: var(--lime); box-shadow: 0 0 12px rgba(215,242,106,.35); }
+    .panel-resizer:focus-visible { border-radius: 4px; outline: 2px solid var(--lime); outline-offset: 3px; }
+    .room-grid.is-resizing { cursor: col-resize; user-select: none; }
     .auction-statusbar { display: flex; align-items: center; justify-content: space-between; padding: 12px 15px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px 12px 0 0; }
     .status-pill { display: inline-flex; align-items: center; gap: 7px; text-transform: uppercase; letter-spacing: 1.2px; font-size: 13px; font-weight: 700; color: var(--muted); }
     .status-pill .status-dot { width: 6px; height: 6px; }
@@ -707,6 +713,14 @@
           <div class="result-banner" id="result-banner"></div>
           <div class="host-controls" id="host-controls" hidden>
             <span class="control-label"><i class="fa-solid fa-sliders"></i>&nbsp; Host controls</span>
+            <label class="timer-control" id="host-timer-control" hidden>
+              <span>Bid timer</span>
+              <select id="host-timer" aria-label="Bidding timer">
+                <option value="2">2 sec</option><option value="5">5 sec</option>
+                <option value="8">8 sec</option><option value="10">10 sec</option>
+              </select>
+              <button class="control-btn" id="host-timer-apply" type="button">Apply</button>
+            </label>
             <button class="control-btn" id="host-start"><i class="fa-solid fa-play"></i> Start</button>
             <button class="control-btn" id="host-pause"><i class="fa-solid fa-pause"></i> Pause</button>
             <label class="control-label" for="host-timer">Bid timer</label>
@@ -1379,6 +1393,8 @@
           : Date.now() + Number(state.advance_time_left) * 1000;
         homeView.hidden = true;
         roomView.hidden = false;
+        const savedPanelWidth = Number(localStorage.getItem(panelWidthStorageKey));
+        setPanelWidth(savedPanelWidth > 0 ? savedPanelWidth : 350);
         renderRoom();
         document.title = `${state.mode.name} · ${state.code} | Pavilion`;
       }
@@ -1907,6 +1923,12 @@
         $("#host-controls").hidden = !isHost || postAuction;
         $("#host-start").hidden = roomState.status !== "waiting";
         $("#host-unsold-start").hidden = !isHost || roomState.status !== "unsold_selection";
+        const timerControl = $("#host-timer-control");
+        timerControl.hidden = !isHost || !["live", "closed", "paused", "unsold_selection"].includes(roomState.status);
+        const timerSelect = $("#host-timer");
+        if (document.activeElement !== timerSelect) {
+          timerSelect.value = String(roomState.timer_seconds);
+        }
         $("#host-pause").hidden = !["live", "closed", "paused"].includes(roomState.status);
         const isPaused = roomState.status === "paused";
         $("#host-pause").classList.toggle("control-pause", !isPaused);
@@ -2564,6 +2586,9 @@
         else notify(`${target.team_name} was removed. Its players returned to unsold.`);
       });
       $("#host-unsold-start").addEventListener("click", () => control("start_unsold_round"));
+      $("#host-timer-apply").addEventListener("click", () => control("set_timer", {
+        timer_seconds: Number($("#host-timer").value),
+      }));
       $("#host-end").addEventListener("click", () => {
         if (confirm("End this auction for everyone?")) control("end");
       });
@@ -2790,6 +2815,7 @@
 
       $("#sound-toggle").textContent = soundEnabled ? "Sound on" : "Sound muted";
       $("#sound-toggle").setAttribute("aria-pressed", String(!soundEnabled));
+      initializePanelResizer();
       loadConfig();
     })();
   </script>
